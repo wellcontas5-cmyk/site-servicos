@@ -210,6 +210,11 @@
 
     // Carrega preços e visibilidade dos serviços do backend
     (async function carregarPrecosServicos() {
+      // Esconder todos por padrão — só aparecem os que vieram ativos da API
+      ['manutencao', 'fotografia', 'motorista'].forEach(id => {
+        const c = document.getElementById('card-srv-' + id);
+        if (c) c.style.display = 'none';
+      });
       try {
         const { servicos } = await chamarGAS({ acao: 'obterConfig' });
         for (const s of servicos || []) {
@@ -217,26 +222,26 @@
           const precoEl= document.getElementById('preco-' + s.servico);
           const descEl = document.getElementById('desc-' + s.servico);
           if (!card) continue;
-          // Oculta serviço inativo
-          const ativo = s.ativo === true || s.ativo === 'TRUE' || s.ativo === '' || s.ativo == null;
-          card.style.display = ativo ? '' : 'none';
-          // Atualiza descrição se diferente do placeholder
+          card.style.display = ''; // ativo — mostrar
           if (descEl && s.descricao && s.descricao.trim()) descEl.textContent = s.descricao.trim();
-          // Exibe preço
           if (!precoEl) continue;
           if (s.precificacao === 'horas' && s.precos_json) {
             try {
               const pkgs = JSON.parse(s.precos_json);
-              if (pkgs.length) {
-                const vals = pkgs.map(p => Number(p.valor)).filter(v => v > 0).sort((a,b) => a-b);
-                precoEl.textContent = vals.length ? `A partir de R$ ${vals[0].toFixed(0)}` : '';
-              }
+              const vals = pkgs.map(p => Number(p.valor)).filter(v => v > 0).sort((a,b) => a-b);
+              precoEl.textContent = vals.length ? `A partir de R$ ${vals[0].toFixed(0)}` : '';
             } catch(_) {}
           } else if (Number(s.valor_base) > 0) {
             precoEl.textContent = `A partir de R$ ${Number(s.valor_base).toFixed(0)}`;
           }
         }
-      } catch(_) { /* silencioso — preços são decoração */ }
+      } catch(_) {
+        // Se a API falhar, mostrar todos (melhor que sumir os cards)
+        ['manutencao', 'fotografia', 'motorista'].forEach(id => {
+          const c = document.getElementById('card-srv-' + id);
+          if (c) c.style.display = '';
+        });
+      }
     })();
 
     // Carrega avaliações do backend (futuro)
