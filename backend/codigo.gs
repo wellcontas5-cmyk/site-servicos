@@ -4,6 +4,7 @@
 //  como "Aplicativo da Web" (acesso: Qualquer pessoa)
 // ============================================================
 
+const VERSAO   = '1.1.0';   // ← incrementar a cada reimplantação
 const SHEET_ID = '1HjC9UZL-PX5uQK4j2Lje8hXcptrJ7lvHWutqocjaXo0';
 
 // Cabeçalhos de cada aba — criados automaticamente se ausentes
@@ -56,7 +57,8 @@ function doGet(e) {
       case 'obterConfig':      return _ok(obterConfig());
       case 'buscarAgendamentos': return _ok(buscarAgendamentos(params));
       case 'estatisticas':     return _ok(obterEstatisticas());
-      default:                 return _ok({ status: 'ok', versao: '1.0' });
+      case 'ping':             return _ok(_ping());
+      default:                 return _ok(_ping());
     }
   } catch (err) {
     return _erro(err.message);
@@ -338,6 +340,26 @@ function _garantirUsuario(nome, whatsapp, email) {
   } else {
     aba.appendRow([_novoId(), nome.trim(), fone, email.trim(), new Date().toISOString(), 1]);
   }
+}
+
+// ─── Ping / health-check ─────────────────────────────────────
+function _ping() {
+  // Testa conexão real com a planilha
+  let sheetOk = false;
+  let abas    = [];
+  try {
+    const ss = SpreadsheetApp.openById(SHEET_ID);
+    abas     = ss.getSheets().map(s => s.getName());
+    sheetOk  = abas.length > 0;
+  } catch (_) {}
+
+  return {
+    versao:    VERSAO,
+    timestamp: new Date().toISOString(),
+    sheet_ok:  sheetOk,
+    abas:      abas,
+    sheet_id:  SHEET_ID.slice(-8), // últimos 8 chars — identifica sem expor tudo
+  };
 }
 
 // ─── Helpers de Sheets ────────────────────────────────────────
