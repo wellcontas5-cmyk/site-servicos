@@ -3,9 +3,11 @@
 //  Após implantar, execute UMA VEZ manualmente: configurarLembrete()
 // ============================================================
 
-const VERSAO      = '1.5.0';
+const VERSAO      = '1.6.0';
 const SHEET_ID    = '1HjC9UZL-PX5uQK4j2Lje8hXcptrJ7lvHWutqocjaXo0';
 const ADMIN_TOKEN = 'TROQUE_ESTA_SENHA'; // ← usado só se não houver senha salva na planilha
+// Pasta "downloads" no Drive — subpasta "ferramentas/" é lida automaticamente
+const DOWNLOADS_FOLDER_ID = '1oZFn2y1xU7kf57XWRzygnZ_VjhDnwpf4';
 const _SALT = 'wsite_' + SHEET_ID.slice(-6); // salt fixo — evita rainbow table na planilha
 
 // SHA-256 com salt → hex 64 chars (nunca reversível)
@@ -118,41 +120,43 @@ function _adm(p, fn) {
   return fn(p);
 }
 
-// ─── Ferramentas ─────────────────────────────────────────────
+// ─── Ferramentas (lê direto do Drive) ────────────────────────
+// Basta subir arquivos na pasta "ferramentas/" dentro de "downloads/".
+// Subpastas viram categorias: ferramentas/antivirus/ → "antivirus".
 function listarFerramentas(p) {
-  const rows = _todasAsLinhas(_aba('ferramentas'));
-  const todas = rows.filter(r => !p || !p.soAtivas || r.ativo === true || r.ativo === 'TRUE');
-  todas.sort((a,b) => String(a.categoria).localeCompare(String(b.categoria)) || String(a.nome).localeCompare(String(b.nome)));
-  return { ferramentas: todas };
+  try {
+    const parent = DriveApp.getFolderById(DOWNLOADS_FOLDER_ID);
+    const subs   = parent.getFoldersByName('ferramentas');
+    if (!subs.hasNext()) return { ferramentas: [] };
+    const folder = subs.next();
+    const result = [];
+    _coletarArquivos(folder, 'Geral', result);
+    const cats = folder.getFolders();
+    while (cats.hasNext()) {
+      const sf = cats.next();
+      _coletarArquivos(sf, sf.getName(), result);
+    }
+    result.sort((a,b) => a.categoria.localeCompare(b.categoria) || a.nome.localeCompare(b.nome));
+    return { ferramentas: result };
+  } catch(e) {
+    return { ferramentas: [], erro: e.message };
+  }
 }
 
-function adicionarFerramenta(p) {
-  if (!p.nome || !p.link_drive) throw new Error('nome e link_drive obrigatorios');
-  const id = _novoId();
-  _aba('ferramentas').appendRow([
-    id, p.nome.trim(), (p.descricao||'').trim(), p.link_drive.trim(),
-    (p.categoria||'Utilitários').trim(), true, new Date().toISOString(),
-  ]);
-  return { id };
-}
-
-function removerFerramenta(p) {
-  if (!p.id) throw new Error('id obrigatorio');
-  const aba = _aba('ferramentas');
-  const { linha } = _encontrarLinha(aba, 'id', p.id);
-  if (!linha) throw new Error('Ferramenta não encontrada.');
-  aba.deleteRow(linha);
-  return { removido: true };
-}
-
-function toggleFerramenta(p) {
-  if (!p.id) throw new Error('id obrigatorio');
-  const ativo = p.ativo === 'true' || p.ativo === true;
-  const aba   = _aba('ferramentas');
-  const { linha } = _encontrarLinha(aba, 'id', p.id);
-  if (!linha) throw new Error('Ferramenta não encontrada.');
-  _setarCelula(aba, linha, 'ativo', ativo);
-  return { id: p.id, ativo };
+function _coletarArquivos(folder, categoria, result) {
+  const files = folder.getFiles();
+  while (files.hasNext()) {
+    const f = files.next();
+    result.push({
+      id:          f.getId(),
+      nome:        f.getName(),
+      descricao:   f.getDescription() || '',
+      link_drive:  f.getUrl(),
+      categoria:   categoria,
+      tamanho_kb:  Math.round(f.getSize() / 1024),
+      criado_em:   f.getDateCreated().toISOString(),
+    });
+  }
 }
 
 // ─── Mudar senha (admin) ─────────────────────────────────────

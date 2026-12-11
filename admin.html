@@ -546,53 +546,38 @@
     <section class="secao-admin" id="sec-ferramentas">
       <div class="titulo-secao">🔧 Ferramentas de manutenção</div>
 
-      <!-- Link para a página pública de download -->
-      <div style="margin-bottom:14px;">
-        <a href="ferramentas.html" target="_blank" class="btn-site-link">
-          <span style="font-size:1.2rem;">📥</span>
+      <!-- Ações rápidas -->
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+        <a href="https://drive.google.com/drive/folders/1oZFn2y1xU7kf57XWRzygnZ_VjhDnwpf4"
+           target="_blank" class="btn-site-link" style="flex:1; min-width:200px;">
+          <span style="font-size:1.2rem;">📁</span>
           <div>
-            <div>Abrir página de download</div>
-            <div style="font-size:.8rem; font-weight:400; color:var(--cor-texto-suave);">Use esta URL no computador do cliente</div>
+            <div>Gerenciar no Drive</div>
+            <div style="font-size:.8rem; font-weight:400; color:var(--cor-texto-suave);">Suba arquivos na pasta ferramentas/</div>
+          </div>
+        </a>
+        <a href="ferramentas.html" target="_blank" class="btn-site-link" style="flex:1; min-width:200px;">
+          <span style="font-size:1.2rem;">🌐</span>
+          <div>
+            <div>Página do cliente</div>
+            <div style="font-size:.8rem; font-weight:400; color:var(--cor-texto-suave);">Link para enviar ao computador</div>
           </div>
         </a>
       </div>
 
-      <!-- Formulário para adicionar ferramenta -->
-      <div class="card">
-        <div style="font-size:.9rem; font-weight:700; margin-bottom:12px;">➕ Adicionar ferramenta</div>
-        <div class="form-grupo">
-          <label>Nome</label>
-          <input type="text" id="ft-nome" placeholder="ex: CCleaner, Malwarebytes...">
-        </div>
-        <div class="form-grupo">
-          <label>Descrição <span style="font-weight:400;text-transform:none">(opcional)</span></label>
-          <input type="text" id="ft-desc" placeholder="ex: Limpeza de arquivos temporários">
-        </div>
-        <div class="form-grupo">
-          <label>Categoria</label>
-          <select id="ft-cat">
-            <option value="Diagnóstico">Diagnóstico</option>
-            <option value="Limpeza / Segurança">Limpeza / Segurança</option>
-            <option value="Drivers">Drivers</option>
-            <option value="Redes">Redes</option>
-            <option value="Utilitários">Utilitários</option>
-            <option value="Minha ferramenta">Minha ferramenta</option>
-            <option value="Outros">Outros</option>
-          </select>
-        </div>
-        <div class="form-grupo">
-          <label>Link do Google Drive <span style="font-weight:400;text-transform:none">(compartilhado)</span></label>
-          <input type="url" id="ft-link" placeholder="https://drive.google.com/file/d/...">
-        </div>
-        <div class="msg msg--ok"   id="ft-msg-ok"></div>
-        <div class="msg msg--erro" id="ft-msg-erro"></div>
-        <button class="btn btn--primario" style="width:100%;" id="btn-ft-add" onclick="adicionarFerramenta(this)">
-          Adicionar ferramenta
-        </button>
+      <div style="font-size:.82rem; color:var(--cor-texto-suave); margin-bottom:14px; padding:10px 12px;
+                  background:var(--cor-card); border:1px solid var(--cor-borda); border-radius:8px;">
+        💡 Para adicionar ou remover ferramentas, suba/delete arquivos na pasta <strong>ferramentas/</strong> do Drive.
+        Subpastas viram categorias (ex: <code>ferramentas/drivers/</code>).
+        Clique em "Atualizar" para recarregar a lista.
       </div>
 
-      <!-- Lista de ferramentas -->
-      <div class="titulo-secao" style="margin-top:24px;">Ferramentas cadastradas</div>
+      <!-- Lista de ferramentas (download direto) -->
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+        <div class="titulo-secao" style="margin:0; padding:0; border:none;">Ferramentas disponíveis</div>
+        <button class="btn" onclick="carregarFerramentas(this)" id="btn-ft-reload"
+                style="font-size:.82rem; padding:6px 14px;">🔄 Atualizar</button>
+      </div>
       <div id="lista-ferramentas"><div class="vazio">Carregando...</div></div>
     </section>
 
@@ -1279,86 +1264,70 @@
       finally { _setBusy(btn, false); }
     }
 
-    // ── Ferramentas ──────────────────────────────────────────
-    async function carregarFerramentas() {
+    // ── Ferramentas (Drive-based) ─────────────────────────────
+    async function carregarFerramentas(btn) {
       const lista = document.getElementById('lista-ferramentas');
       lista.innerHTML = '<div class="vazio">Carregando...</div>';
+      if (btn) _setBusy(btn, true, 'Carregando...');
       try {
         const r = await chamarGAS({ acao: 'listarFerramentas' });
         const fts = r.ferramentas || [];
-        if (!fts.length) { lista.innerHTML = '<div class="vazio">Nenhuma ferramenta cadastrada.</div>'; return; }
-        lista.innerHTML = fts.map(f => {
-          const ativo = f.ativo === true || f.ativo === 'TRUE';
-          return `<div class="card" style="margin-bottom:10px; padding:12px 14px;">
-            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
-              <div style="flex:1;">
+        if (!fts.length) {
+          lista.innerHTML = '<div class="vazio">Nenhuma ferramenta na pasta Drive ainda.<br><small>Suba arquivos em <code>ferramentas/</code> e clique em Atualizar.</small></div>';
+          return;
+        }
+        // Agrupar por categoria
+        const grupos = {};
+        for (const f of fts) {
+          const cat = f.categoria || 'Geral';
+          if (!grupos[cat]) grupos[cat] = [];
+          grupos[cat].push(f);
+        }
+        let html = '';
+        for (const [cat, lista2] of Object.entries(grupos)) {
+          html += `<div style="font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em;
+                    color:var(--cor-texto-suave); padding:12px 0 6px; border-bottom:1px solid var(--cor-borda);
+                    margin-bottom:8px;">${_esc(cat)}</div>`;
+          for (const f of lista2) {
+            const dl = _driveDL(f.link_drive);
+            const kb = f.tamanho_kb ? `<span style="font-size:.78rem; color:var(--cor-texto-suave);">${f.tamanho_kb < 1024 ? f.tamanho_kb+'KB' : (f.tamanho_kb/1024).toFixed(1)+'MB'}</span>` : '';
+            html += `<div style="display:flex; align-items:center; justify-content:space-between; gap:10px;
+                      padding:12px 14px; background:var(--cor-card); border:1.5px solid var(--cor-borda);
+                      border-radius:var(--raio); margin-bottom:8px;">
+              <div style="flex:1; min-width:0;">
                 <div style="font-weight:700;">${_esc(f.nome)}</div>
-                <div style="font-size:.82rem; color:var(--cor-texto-suave);">${_esc(f.categoria||'')} ${f.descricao ? '· '+_esc(f.descricao) : ''}</div>
-                <a href="${_esc(f.link_drive)}" target="_blank" style="font-size:.82rem; color:var(--cor-primaria); word-break:break-all;">🔗 ${_esc(f.link_drive.replace('https://',''))}</a>
+                ${f.descricao ? `<div style="font-size:.82rem; color:var(--cor-texto-suave);">${_esc(f.descricao)}</div>` : ''}
+                ${kb}
               </div>
-              <div style="display:flex; gap:6px; flex-shrink:0;">
-                <label class="switch" title="${ativo?'Desativar':'Ativar'}">
-                  <input type="checkbox" ${ativo?'checked':''} onchange="toggleFerramenta('${f.id}', this.checked, this)">
-                  <span class="slider"></span>
-                </label>
-                <button class="btn-remover" onclick="removerFerramenta('${f.id}', this)">✕</button>
-              </div>
-            </div>
-          </div>`;
-        }).join('');
-      } catch (_) {
-        lista.innerHTML = '<div class="vazio" style="color:var(--cor-erro)">Erro ao carregar.</div>';
+              <a href="${_esc(dl)}" target="_blank"
+                 style="display:inline-flex; align-items:center; gap:6px; padding:9px 14px;
+                        background:var(--cor-primaria); color:#fff; border-radius:10px;
+                        font-size:.88rem; font-weight:700; text-decoration:none; white-space:nowrap; flex-shrink:0;">
+                ⬇️ Baixar
+              </a>
+            </div>`;
+          }
+        }
+        lista.innerHTML = html;
+      } catch (e) {
+        lista.innerHTML = `<div class="vazio" style="color:var(--cor-erro)">Erro ao carregar.<br><small>${_esc(e.message)}</small></div>`;
+      } finally {
+        if (btn) _setBusy(btn, false);
       }
     }
 
-    async function adicionarFerramenta(btn) {
-      const nome  = document.getElementById('ft-nome').value.trim();
-      const desc  = document.getElementById('ft-desc').value.trim();
-      const cat   = document.getElementById('ft-cat').value;
-      const link  = document.getElementById('ft-link').value.trim();
-      if (!nome) return _msgFtErro('Informe o nome da ferramenta.');
-      if (!link || !link.startsWith('http')) return _msgFtErro('Informe um link válido do Google Drive.');
-      _setBusy(btn, true, 'Adicionando...');
-      try {
-        const r = await chamarGAS({ acao: 'adicionarFerramenta', token: TOKEN,
-          nome, descricao: desc, categoria: cat, link_drive: link });
-        if (!r.ok) throw new Error(r.erro);
-        document.getElementById('ft-nome').value = '';
-        document.getElementById('ft-desc').value = '';
-        document.getElementById('ft-link').value = '';
-        _msgFtOk('Ferramenta adicionada!');
-        carregarFerramentas();
-      } catch (e) { _msgFtErro(e.message); }
-      finally { _setBusy(btn, false); }
+    function _driveDL(url) {
+      if (!url) return '#';
+      const m = url.match(/\/d\/([^\/\?]+)/);
+      if (m) return `https://drive.google.com/uc?export=download&id=${m[1]}`;
+      const m2 = url.match(/[?&]id=([^&]+)/);
+      if (m2) return `https://drive.google.com/uc?export=download&id=${m2[1]}`;
+      return url;
     }
 
-    async function removerFerramenta(id, btn) {
-      if (!confirm('Remover esta ferramenta?')) return;
-      _setBusy(btn, true, '...');
-      try {
-        const r = await chamarGAS({ acao: 'removerFerramenta', token: TOKEN, id });
-        if (!r.ok) throw new Error(r.erro);
-        carregarFerramentas();
-      } catch (e) { _setBusy(btn, false); alert(e.message); }
-    }
-
-    async function toggleFerramenta(id, ativo, cb) {
-      try {
-        const r = await chamarGAS({ acao: 'toggleFerramenta', token: TOKEN, id, ativo: String(ativo) });
-        if (!r.ok) throw new Error(r.erro);
-      } catch (e) { cb.checked = !ativo; alert(e.message); }
-    }
-
-    function _msgFtOk(txt) {
-      const e = document.getElementById('ft-msg-ok');
-      e.textContent = txt; e.style.display = 'block';
-      document.getElementById('ft-msg-erro').style.display = 'none';
-      setTimeout(() => e.style.display = 'none', 4000);
-    }
     function _msgFtErro(txt) {
-      const e = document.getElementById('ft-msg-erro');
-      e.textContent = txt; e.style.display = 'block';
-      document.getElementById('ft-msg-ok').style.display = 'none';
+      // mantido para compatibilidade de chamadas remanescentes
+      console.error(txt);
     }
 
     // ── Helpers ──────────────────────────────────────────────

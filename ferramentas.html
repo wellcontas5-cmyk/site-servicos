@@ -52,6 +52,7 @@
     .ft-card__nome { font-weight: 700; font-size: .97rem; }
     .ft-card__desc { font-size: .82rem; color: var(--cor-texto-suave); margin-top: 2px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ft-card__size { font-size: .75rem; color: var(--cor-texto-suave); margin-top: 3px; }
 
     .btn-dl {
       display: inline-flex;
@@ -141,10 +142,12 @@
           html += `<div class="grupo-titulo">${_esc(cat)}</div>`;
           for (const f of lista) {
             const linkDl = _linkDownload(f.link_drive);
+            const kb = f.tamanho_kb ? (f.tamanho_kb < 1024 ? f.tamanho_kb+'KB' : (f.tamanho_kb/1024).toFixed(1)+'MB') : '';
             html += `<div class="ft-card">
               <div class="ft-card__info">
                 <div class="ft-card__nome">${_esc(f.nome)}</div>
                 ${f.descricao ? `<div class="ft-card__desc">${_esc(f.descricao)}</div>` : ''}
+                ${kb ? `<div class="ft-card__size">${kb}</div>` : ''}
               </div>
               <a class="btn-dl" href="${linkDl}" target="_blank" rel="noopener">
                 ⬇️ Baixar
