@@ -1,175 +1,125 @@
 // ============================================================
-//  Site Serviços — Backend (Apps Script)
-//  Cole todo este código no editor do Apps Script e implante
-//  como "Aplicativo da Web" (acesso: Qualquer pessoa)
-//
-//  APÓS colar e implantar, rode manualmente no editor:
-//    configurarLembrete()   ← cria o trigger horário de lembretes
+//  Site Serviços — Backend (Apps Script) v1.3.0
+//  Após implantar, execute UMA VEZ manualmente: configurarLembrete()
 // ============================================================
 
-const VERSAO      = '1.2.0';   // ← incrementar a cada reimplantação
+const VERSAO      = '1.3.0';
 const SHEET_ID    = '1HjC9UZL-PX5uQK4j2Lje8hXcptrJ7lvHWutqocjaXo0';
-const ADMIN_TOKEN = 'TROQUE_ESTA_SENHA';  // ← MUDE ANTES DE IMPLANTAR
+const ADMIN_TOKEN = 'TROQUE_ESTA_SENHA'; // ← MUDE ANTES DE IMPLANTAR
+const SITE_URL    = 'https://wellcontas5-cmyk.github.io/site-servicos';
 
-// Cabeçalhos de cada aba — criados/migrados automaticamente
 const HEADERS = {
-  usuarios:     ['id', 'nome', 'whatsapp', 'email', 'data_cadastro', 'total_agendamentos'],
+  usuarios:     ['id','nome','whatsapp','email','data_cadastro','total_agendamentos'],
   agendamentos: [
-    'id', 'data_criacao', 'cliente_nome', 'cliente_whatsapp', 'cliente_email',
-    'servico', 'subservico', 'data_agendada', 'hora_agendada',
-    'status',           // agendado | confirmado | em_andamento | concluido | cancelado
-    'observacoes',
-    'inicio_servico',   // ISO timestamp — preenchido ao clicar Iniciar
-    'fim_servico',      // ISO timestamp — preenchido ao clicar Finalizar
-    'duracao_minutos',  // calculado automaticamente
-    'valor_estimado',
-    'valor_final',
-    'avaliacao_nota',
-    'avaliacao_texto',
-    'lembrete_enviado', // true quando o e-mail de lembrete foi disparado
+    'id','data_criacao','cliente_nome','cliente_whatsapp','cliente_email',
+    'servico','subservico','data_agendada','hora_agendada',
+    'status',           // agendado|confirmado|em_andamento|concluido|cancelado
+    'observacoes','duracao_contratada_horas',
+    'inicio_servico','fim_servico','duracao_minutos',
+    'valor_estimado','valor_final','avaliacao_nota','avaliacao_texto',
+    'lembrete_enviado','encaixe_notificado',
   ],
-  avaliacoes:   ['id', 'agendamento_id', 'cliente_nome', 'nota', 'texto', 'data'],
-  indicacoes:   ['id', 'codigo', 'referenciador_whatsapp', 'indicado_whatsapp', 'data', 'convertido'],
-  bloqueios:    ['id', 'data_inicio', 'data_fim', 'motivo', 'criado_em'],
+  avaliacoes:   ['id','agendamento_id','cliente_nome','nota','texto','data'],
+  indicacoes:   ['id','codigo','referenciador_whatsapp','indicado_whatsapp','data','convertido'],
+  bloqueios:    ['id','data_inicio','data_fim','motivo','criado_em'],
+  lista_espera: ['id','nome','email','whatsapp','servico','data_desejada','criado_em','notificado'],
   config: [
-    'servico',
-    'nome_exibicao',
-    'descricao',
-    'tempo_estimado_min',
-    'valor_base',
-    'valor_hora_extra',
-    'media_minutos',
-    'total_execucoes',
-    'ativo',            // TRUE | FALSE — controla se aparece no site
+    'servico','nome_exibicao','descricao',
+    'tempo_estimado_min','valor_base','valor_hora_extra',
+    'media_minutos','total_execucoes','ativo',
+    'dias_semana',    // 'seg-sex' | 'todos'
+    'precificacao',   // 'flat' | 'horas'
+    'precos_json',    // JSON: [{horas,label,valor}] para fotografia
   ],
 };
 
-// ─── Roteador principal ───────────────────────────────────────
+// ─── Roteador ────────────────────────────────────────────────
 function doGet(e) {
-  const params = e.parameter || {};
-  const acao   = params.acao || '';
-
-  // Confirmação de presença retorna HTML (para o link funcionar no e-mail)
-  if (acao === 'confirmarPresenca') return _confirmarPresencaHtml(params);
-
+  const p    = e.parameter || {};
+  const acao = p.acao || '';
+  if (acao === 'confirmarPresenca') return _confirmarPresencaHtml(p);
   try {
     _garantirCabecalhos();
     _garantirConfigInicial();
-
+    _migrarConfig();
     switch (acao) {
       // Públicas
-      case 'agendar':            return _ok(agendarServico(params));
-      case 'buscarHorarios':     return _ok(buscarHorarios(params));
-      case 'buscarAvaliacoes':   return _ok(buscarAvaliacoes(params));
-      case 'salvarAvaliacao':    return _ok(salvarAvaliacao(params));
-      case 'obterConfig':        return _ok(obterConfig());
-      case 'estatisticas':       return _ok(obterEstatisticas());
-      case 'ping':               return _ok(_ping());
-
-      // Admin (exigem token)
-      case 'buscarAgendamentos': return _ok(_admin(params, buscarAgendamentos));
-      case 'iniciarServico':     return _ok(_admin(params, iniciarServico));
-      case 'finalizarServico':   return _ok(_admin(params, finalizarServico));
-      case 'cancelarServico':    return _ok(_admin(params, cancelarServico));
-      case 'toggleServico':      return _ok(_admin(params, toggleServico));
-      case 'bloquearDatas':      return _ok(_admin(params, bloquearDatas));
-      case 'listarBloqueios':    return _ok(_admin(params, listarBloqueios));
-      case 'removerBloqueio':    return _ok(_admin(params, removerBloqueio));
-
-      default:                   return _ok(_ping());
+      case 'agendar':                 return _ok(agendarServico(p));
+      case 'buscarHorarios':          return _ok(buscarHorarios(p));
+      case 'buscarDisponibilidadeMes':return _ok(buscarDisponibilidadeMes(p));
+      case 'buscarAvaliacoes':        return _ok(buscarAvaliacoes(p));
+      case 'salvarAvaliacao':         return _ok(salvarAvaliacao(p));
+      case 'obterConfig':             return _ok(obterConfig(p));
+      case 'cadastrarEspera':         return _ok(cadastrarEspera(p));
+      case 'ping':                    return _ok(_ping());
+      // Admin
+      case 'buscarAgendamentos':      return _ok(_adm(p, buscarAgendamentos));
+      case 'iniciarServico':          return _ok(_adm(p, iniciarServico));
+      case 'finalizarServico':        return _ok(_adm(p, finalizarServico));
+      case 'cancelarServico':         return _ok(_adm(p, cancelarServico));
+      case 'toggleServico':           return _ok(_adm(p, toggleServico));
+      case 'bloquearDatas':           return _ok(_adm(p, bloquearDatas));
+      case 'listarBloqueios':         return _ok(_adm(p, listarBloqueios));
+      case 'removerBloqueio':         return _ok(_adm(p, removerBloqueio));
+      case 'listarEspera':            return _ok(_adm(p, listarEspera));
+      case 'estatisticas':            return _ok(_adm(p, obterEstatisticas));
+      default:                        return _ok(_ping());
     }
-  } catch (err) {
-    return _erro(err.message);
+  } catch (err) { return _erro(err.message); }
+}
+
+function _adm(p, fn) {
+  if (!p.token || p.token !== ADMIN_TOKEN) throw new Error('Acesso negado.');
+  return fn(p);
+}
+
+// ─── Disponibilidade mensal (calendário) ─────────────────────
+function buscarDisponibilidadeMes(p) {
+  if (!p.servico || !p.ano || !p.mes) throw new Error('servico, ano, mes obrigatorios');
+  const cfg        = _obterLinhaConfig(p.servico);
+  const diasSemana = cfg ? String(cfg.dias_semana || 'todos') : 'todos';
+  const anoN  = Number(p.ano);
+  const mesN  = Number(p.mes);
+  const prefix = `${p.ano}-${String(mesN).padStart(2,'0')}`;
+  const diasNoMes  = new Date(anoN, mesN, 0).getDate();
+  const bloqueios  = _todasAsLinhas(_aba('bloqueios'));
+  const bookings   = _todasAsLinhas(_aba('agendamentos'))
+    .filter(r => String(r.data_agendada).startsWith(prefix) && r.status !== 'cancelado');
+
+  const hoje    = _isoData(new Date());
+  const resultado = [];
+  for (let d = 1; d <= diasNoMes; d++) {
+    const data      = `${p.ano}-${String(mesN).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const diaSem    = new Date(anoN, mesN - 1, d).getDay(); // 0=Dom, 6=Sab
+    let   status;
+
+    if (data < hoje) {
+      status = 'passado';
+    } else if (diasSemana === 'seg-sex' && (diaSem === 0 || diaSem === 6)) {
+      status = 'nao_util';
+    } else if (bloqueios.some(b => data >= b.data_inicio && data <= b.data_fim)) {
+      status = 'bloqueado';
+    } else {
+      const count      = bookings.filter(r => r.data_agendada === data).length;
+      const totalSlots = 20; // 8:00–17:30, 30 min cada
+      status = count >= totalSlots ? 'lotado' : 'disponivel';
+    }
+    resultado.push({ data, status, dia: d, dia_semana: diaSem });
   }
+  return { resultado, servico: p.servico, mes: mesN, ano: anoN };
 }
 
-// ─── Verificação de admin ─────────────────────────────────────
-function _admin(params, fn) {
-  if (!params.token || params.token !== ADMIN_TOKEN) throw new Error('Acesso negado.');
-  return fn(params);
-}
-
-// ─── SERVIÇOS: toggle ativo/inativo (admin) ──────────────────
-function toggleServico(p) {
-  if (!p.servico) throw new Error('servico obrigatório');
-  const ativo = p.ativo === 'true' || p.ativo === true;
-  const aba   = _aba('config');
-  const { linha } = _encontrarLinha(aba, 'servico', p.servico);
-  if (!linha) throw new Error('Serviço não encontrado.');
-  _setarCelula(aba, linha, 'ativo', ativo);
-  return { servico: p.servico, ativo };
-}
-
-// ─── BLOQUEIO DE DATAS (admin) ───────────────────────────────
-function bloquearDatas(p) {
-  if (!p.data_inicio || !p.data_fim) throw new Error('data_inicio e data_fim obrigatórios');
-  if (p.data_inicio > p.data_fim) throw new Error('data_inicio deve ser ≤ data_fim');
-  const id = _novoId();
-  _aba('bloqueios').appendRow([id, p.data_inicio, p.data_fim, (p.motivo || '').trim(), new Date().toISOString()]);
-  return { id, data_inicio: p.data_inicio, data_fim: p.data_fim };
-}
-
-function listarBloqueios(p) {
-  const rows = _todasAsLinhas(_aba('bloqueios'));
-  rows.sort((a, b) => a.data_inicio.localeCompare(b.data_inicio));
-  return { bloqueios: rows };
-}
-
-function removerBloqueio(p) {
-  if (!p.id) throw new Error('id obrigatório');
-  const aba = _aba('bloqueios');
-  const { linha } = _encontrarLinha(aba, 'id', p.id);
-  if (!linha) throw new Error('Bloqueio não encontrado.');
-  aba.deleteRow(linha);
-  return { removido: true };
-}
-
-function _verificarBloqueio(data) {
-  const bloqueios = _todasAsLinhas(_aba('bloqueios'));
-  return bloqueios.some(b => data >= b.data_inicio && data <= b.data_fim);
-}
-
-// ─── Agendar novo serviço ─────────────────────────────────────
-function agendarServico(p) {
-  const campos = ['cliente_nome', 'cliente_whatsapp', 'servico', 'data_agendada', 'hora_agendada'];
-  for (const c of campos) if (!p[c]) throw new Error('Campo obrigatório ausente: ' + c);
-
-  if (_verificarBloqueio(p.data_agendada)) throw new Error('Esta data não está disponível para agendamento.');
-
-  const cfg = _obterLinhaConfig(p.servico);
-  if (!cfg) throw new Error('Serviço desconhecido: ' + p.servico);
-  if (cfg.ativo === false || cfg.ativo === 'FALSE') throw new Error('Serviço temporariamente indisponível.');
-
-  const id = _novoId();
-  _aba('agendamentos').appendRow([
-    id, new Date().toISOString(),
-    p.cliente_nome.trim(), _limparTelefone(p.cliente_whatsapp),
-    (p.cliente_email || '').trim(), p.servico, (p.subservico || '').trim(),
-    p.data_agendada, p.hora_agendada, 'agendado',
-    (p.observacoes || '').trim(), '', '', '',
-    cfg.valor_base, '', '', '', false,
-  ]);
-
-  _garantirUsuario(p.cliente_nome, p.cliente_whatsapp, p.cliente_email || '');
-
-  const tempoEst = Number(cfg.media_minutos) > 0 ? Number(cfg.media_minutos) : Number(cfg.tempo_estimado_min);
-  const horarioFim = _calcularHorarioFim(p.hora_agendada, tempoEst);
-
-  return {
-    id, servico: cfg.nome_exibicao,
-    data: p.data_agendada, hora: p.hora_agendada,
-    tempo_estimado_min: tempoEst,
-    horario_fim_estimado: horarioFim,
-    valor_estimado: cfg.valor_base,
-    mensagem: `Agendamento confirmado! ${cfg.nome_exibicao} em ${p.data_agendada} às ${p.hora_agendada}. Término previsto: ~${horarioFim}.`,
-  };
-}
-
-// ─── Horários disponíveis ─────────────────────────────────────
+// ─── Horários disponíveis no dia ─────────────────────────────
 function buscarHorarios(p) {
   if (!p.data) throw new Error('data obrigatória');
-
   if (_verificarBloqueio(p.data)) return { data: p.data, bloqueado: true, slots: [] };
+
+  const cfg        = p.servico ? _obterLinhaConfig(p.servico) : null;
+  const diasSemana = cfg ? String(cfg.dias_semana || 'todos') : 'todos';
+  const diaSem     = new Date(p.data + 'T12:00:00').getDay();
+  if (diasSemana === 'seg-sex' && (diaSem === 0 || diaSem === 6)) {
+    return { data: p.data, bloqueado: true, motivo: 'nao_util', slots: [] };
+  }
 
   const ocupados = _todasAsLinhas(_aba('agendamentos'))
     .filter(r => r.data_agendada === p.data && r.status !== 'cancelado')
@@ -185,218 +135,311 @@ function buscarHorarios(p) {
   return { data: p.data, bloqueado: false, slots };
 }
 
-// ─── Configurações (apenas serviços ativos para o público) ────
-function obterConfig(p) {
-  _garantirConfigInicial();
-  const rows = _todasAsLinhas(_aba('config'));
-  // Sem token: apenas ativos. Com token admin: todos
-  const isAdmin = p && p.token === ADMIN_TOKEN;
-  const servicos = isAdmin ? rows : rows.filter(r => {
-    const a = r.ativo;
-    return a === true || a === 'TRUE' || a === '' || a === undefined; // blank = ativo
-  });
-  return { servicos };
+// ─── Agendar ─────────────────────────────────────────────────
+function agendarServico(p) {
+  const campos = ['cliente_nome','cliente_whatsapp','servico','data_agendada','hora_agendada'];
+  for (const c of campos) if (!p[c]) throw new Error('Campo obrigatório: ' + c);
+  if (_verificarBloqueio(p.data_agendada)) throw new Error('Esta data não está disponível.');
+  const cfg = _obterLinhaConfig(p.servico);
+  if (!cfg) throw new Error('Serviço desconhecido.');
+  const ativo = cfg.ativo;
+  if (ativo === false || ativo === 'FALSE') throw new Error('Serviço temporariamente indisponível.');
+
+  // Verifica dia da semana
+  const diasSemana = String(cfg.dias_semana || 'todos');
+  const diaSem     = new Date(p.data_agendada + 'T12:00:00').getDay();
+  if (diasSemana === 'seg-sex' && (diaSem === 0 || diaSem === 6)) {
+    throw new Error('Este serviço atende apenas de segunda a sexta-feira.');
+  }
+
+  // Valor: fotografia por hora ou flat
+  let valorEstimado = Number(cfg.valor_base) || 0;
+  if (cfg.precificacao === 'horas' && p.duracao_horas) {
+    try {
+      const precos = JSON.parse(cfg.precos_json || '[]');
+      const pk = precos.find(x => String(x.horas) === String(p.duracao_horas));
+      if (pk && pk.valor) valorEstimado = Number(pk.valor);
+    } catch (_) {}
+  }
+
+  const tempoEst = Number(cfg.media_minutos) > 0 ? Number(cfg.media_minutos) : Number(cfg.tempo_estimado_min);
+  const horarioFim = _calcularHorarioFim(p.hora_agendada, tempoEst);
+
+  const id = _novoId();
+  _aba('agendamentos').appendRow([
+    id, new Date().toISOString(),
+    p.cliente_nome.trim(), _limparTelefone(p.cliente_whatsapp), (p.cliente_email||'').trim(),
+    p.servico, (p.subservico||'').trim(), p.data_agendada, p.hora_agendada, 'agendado',
+    (p.observacoes||'').trim(), (p.duracao_horas||''),
+    '','','', valorEstimado, '','','', false, false,
+  ]);
+  _garantirUsuario(p.cliente_nome, p.cliente_whatsapp, p.cliente_email||'');
+
+  return {
+    id, servico: cfg.nome_exibicao,
+    data: p.data_agendada, hora: p.hora_agendada,
+    horario_fim_estimado: horarioFim, tempo_estimado_min: tempoEst,
+    valor_estimado: valorEstimado,
+  };
 }
 
-// ─── Iniciar / Finalizar serviço (admin) ─────────────────────
+// ─── Lista de espera (encaixe) ───────────────────────────────
+function cadastrarEspera(p) {
+  if (!p.nome || !p.servico || !p.data_desejada) throw new Error('nome, servico e data_desejada obrigatorios');
+  if (!p.email && !p.whatsapp) throw new Error('Informe e-mail ou WhatsApp para ser notificado.');
+  const id = _novoId();
+  _aba('lista_espera').appendRow([
+    id, p.nome.trim(), (p.email||'').trim(), _limparTelefone(p.whatsapp||''),
+    p.servico, p.data_desejada, new Date().toISOString(), false,
+  ]);
+  return { id, mensagem: 'Você será avisado por e-mail se um horário abrir neste dia.' };
+}
+
+function listarEspera(p) {
+  const rows = _todasAsLinhas(_aba('lista_espera'));
+  rows.sort((a,b) => a.data_desejada.localeCompare(b.data_desejada));
+  return { espera: rows.filter(r => !(r.notificado === true || r.notificado === 'TRUE')) };
+}
+
+// ─── Toggle serviço ativo (admin) ────────────────────────────
+function toggleServico(p) {
+  if (!p.servico) throw new Error('servico obrigatorio');
+  const ativo = p.ativo === 'true' || p.ativo === true;
+  const aba   = _aba('config');
+  const { linha } = _encontrarLinha(aba, 'servico', p.servico);
+  if (!linha) throw new Error('Serviço não encontrado.');
+  _setarCelula(aba, linha, 'ativo', ativo);
+  return { servico: p.servico, ativo };
+}
+
+// ─── Bloqueio de datas (admin) ───────────────────────────────
+function bloquearDatas(p) {
+  if (!p.data_inicio || !p.data_fim) throw new Error('data_inicio e data_fim obrigatorios');
+  if (p.data_inicio > p.data_fim) throw new Error('data_inicio deve ser ≤ data_fim');
+  const id = _novoId();
+  _aba('bloqueios').appendRow([id, p.data_inicio, p.data_fim, (p.motivo||'').trim(), new Date().toISOString()]);
+  return { id };
+}
+
+function listarBloqueios(p) {
+  const rows = _todasAsLinhas(_aba('bloqueios'));
+  rows.sort((a,b) => a.data_inicio.localeCompare(b.data_inicio));
+  return { bloqueios: rows };
+}
+
+function removerBloqueio(p) {
+  if (!p.id) throw new Error('id obrigatorio');
+  const aba = _aba('bloqueios');
+  const { linha } = _encontrarLinha(aba, 'id', p.id);
+  if (!linha) throw new Error('Bloqueio não encontrado.');
+  aba.deleteRow(linha);
+  return { removido: true };
+}
+
+function _verificarBloqueio(data) {
+  return _todasAsLinhas(_aba('bloqueios')).some(b => data >= b.data_inicio && data <= b.data_fim);
+}
+
+// ─── Iniciar / Finalizar (admin) ─────────────────────────────
 function iniciarServico(p) {
-  if (!p.id) throw new Error('id obrigatório');
+  if (!p.id) throw new Error('id obrigatorio');
   const aba = _aba('agendamentos');
   const { linha, dados } = _encontrarLinha(aba, 'id', p.id);
   if (!linha) throw new Error('Agendamento não encontrado.');
   if (dados.status === 'em_andamento') throw new Error('Já iniciado.');
   if (dados.status === 'concluido')    throw new Error('Já concluído.');
-
-  const agora = new Date().toISOString();
-  _setarCelula(aba, linha, 'inicio_servico', agora);
+  _setarCelula(aba, linha, 'inicio_servico', new Date().toISOString());
   _setarCelula(aba, linha, 'status', 'em_andamento');
-
   const cfg = _obterLinhaConfig(dados.servico);
-  const tempoEst = Number(cfg.media_minutos) > 0 ? Number(cfg.media_minutos) : Number(cfg.tempo_estimado_min);
-  return { iniciado: agora, tempo_estimado_min: tempoEst, valor_base: cfg.valor_base, valor_hora_extra: cfg.valor_hora_extra };
+  const tempoEst = Number(cfg&&cfg.media_minutos>0?cfg.media_minutos:cfg&&cfg.tempo_estimado_min)||60;
+  return { tempo_estimado_min: tempoEst };
 }
 
 function finalizarServico(p) {
-  if (!p.id) throw new Error('id obrigatório');
-  const aba = _aba('agendamentos');
-  const { linha, dados } = _encontrarLinha(aba, 'id', p.id);
-  if (!linha) throw new Error('Agendamento não encontrado.');
-  if (dados.status !== 'em_andamento') throw new Error('Serviço não está em andamento.');
-
-  const agora    = new Date();
-  const duracao  = Math.ceil((agora - new Date(dados.inicio_servico)) / 60000);
-  const cfg      = _obterLinhaConfig(dados.servico);
-  const tempoBase = Number(cfg.media_minutos) > 0 ? Number(cfg.media_minutos) : Number(cfg.tempo_estimado_min);
-  const valBase   = Number(cfg.valor_base) || 0;
-  const valExtra  = Number(cfg.valor_hora_extra) || 0;
-  let   valFinal  = valBase;
-
-  if (duracao > tempoBase && valExtra > 0) {
-    valFinal = valBase + ((duracao - tempoBase) / 60 * valExtra);
-  }
-  valFinal = Math.round(valFinal * 100) / 100;
-
-  _setarCelula(aba, linha, 'fim_servico',      agora.toISOString());
-  _setarCelula(aba, linha, 'duracao_minutos',  duracao);
-  _setarCelula(aba, linha, 'valor_final',       valFinal);
-  _setarCelula(aba, linha, 'status',            'concluido');
-  _atualizarMedia(dados.servico, duracao);
-
-  return {
-    id: p.id, duracao_minutos: duracao,
-    valor_base: valBase, valor_final: valFinal,
-    cobrou_extra: valFinal > valBase,
-    mensagem: `Concluído em ${duracao} min. Total: R$ ${valFinal.toFixed(2)}.`,
-  };
-}
-
-function cancelarServico(p) {
-  if (!p.id) throw new Error('id obrigatório');
+  if (!p.id) throw new Error('id obrigatorio');
   const aba = _aba('agendamentos');
   const { linha, dados } = _encontrarLinha(aba, 'id', p.id);
   if (!linha) throw new Error('Não encontrado.');
-  if (dados.status === 'concluido') throw new Error('Não pode cancelar serviço já concluído.');
+  if (dados.status !== 'em_andamento') throw new Error('Não está em andamento.');
+  const agora   = new Date();
+  const duracao = Math.ceil((agora - new Date(dados.inicio_servico)) / 60000);
+  const cfg     = _obterLinhaConfig(dados.servico);
+  const tempoBase = Number(cfg&&cfg.media_minutos>0?cfg.media_minutos:cfg&&cfg.tempo_estimado_min)||60;
+  const valBase   = Number(cfg&&cfg.valor_base)||0;
+  const valExtra  = Number(cfg&&cfg.valor_hora_extra)||0;
+  let   valFinal  = valBase;
+  if (duracao > tempoBase && valExtra > 0) valFinal = valBase + ((duracao - tempoBase) / 60 * valExtra);
+  valFinal = Math.round(valFinal * 100) / 100;
+  _setarCelula(aba, linha, 'fim_servico',     agora.toISOString());
+  _setarCelula(aba, linha, 'duracao_minutos', duracao);
+  _setarCelula(aba, linha, 'valor_final',      valFinal);
+  _setarCelula(aba, linha, 'status',           'concluido');
+  _atualizarMedia(dados.servico, duracao);
+  return { duracao_minutos: duracao, valor_final: valFinal, cobrou_extra: valFinal > valBase };
+}
+
+function cancelarServico(p) {
+  if (!p.id) throw new Error('id obrigatorio');
+  const aba = _aba('agendamentos');
+  const { linha, dados } = _encontrarLinha(aba, 'id', p.id);
+  if (!linha) throw new Error('Não encontrado.');
+  if (dados.status === 'concluido') throw new Error('Não pode cancelar serviço concluído.');
   _setarCelula(aba, linha, 'status', 'cancelado');
   return { cancelado: true };
 }
 
-// ─── Listar agendamentos (admin) ─────────────────────────────
 function buscarAgendamentos(p) {
   let rows = _todasAsLinhas(_aba('agendamentos'));
-  if (p.status)   rows = rows.filter(r => r.status === p.status);
-  if (p.servico)  rows = rows.filter(r => r.servico === p.servico);
-  if (p.data)     rows = rows.filter(r => r.data_agendada === p.data);
-  rows.sort((a, b) => (a.data_agendada + a.hora_agendada).localeCompare(b.data_agendada + b.hora_agendada));
+  if (p.status)  rows = rows.filter(r => r.status === p.status);
+  if (p.servico) rows = rows.filter(r => r.servico === p.servico);
+  if (p.data)    rows = rows.filter(r => r.data_agendada === p.data);
+  rows.sort((a,b) => (a.data_agendada+a.hora_agendada).localeCompare(b.data_agendada+b.hora_agendada));
   return { agendamentos: rows.slice(0, 200) };
 }
 
-// ─── Confirmação de presença pelo cliente ─────────────────────
-// Chamado pelo link no e-mail de lembrete — retorna HTML
-function _confirmarPresencaHtml(params) {
-  const id = params.id || '';
-  let html = '';
+// ─── Confirmação de presença (HTML) ──────────────────────────
+function _confirmarPresencaHtml(p) {
+  let html;
   try {
     _garantirCabecalhos();
-    if (!id) throw new Error('ID inválido');
+    if (!p.id) throw new Error('ID inválido');
     const aba = _aba('agendamentos');
-    const { linha, dados } = _encontrarLinha(aba, 'id', id);
+    const { linha, dados } = _encontrarLinha(aba, 'id', p.id);
     if (!linha) throw new Error('Agendamento não encontrado.');
     if (dados.status === 'cancelado') throw new Error('Este agendamento foi cancelado.');
-
-    if (dados.status === 'agendado') {
-      _setarCelula(aba, linha, 'status', 'confirmado');
-    }
-
+    if (dados.status === 'agendado') _setarCelula(aba, linha, 'status', 'confirmado');
     const cfg = _obterLinhaConfig(dados.servico);
     html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       <title>Presença Confirmada</title>
-      <style>
-        body { font-family: system-ui, sans-serif; background:#F4F6F9; display:flex;
-          align-items:center; justify-content:center; min-height:100vh; margin:0; }
-        .card { background:#fff; border-radius:16px; padding:40px 32px;
-          max-width:400px; text-align:center; box-shadow:0 4px 24px rgba(0,0,0,.1); }
-        .emoji { font-size:3rem; margin-bottom:12px; }
-        h1 { color:#1A3A5C; margin:0 0 8px; font-size:1.4rem; }
-        p  { color:#5A6478; line-height:1.6; margin:0 0 8px; }
-        .info { background:#EBF2FB; border-radius:10px; padding:12px 16px; margin:16px 0; text-align:left; }
-        .info span { display:block; font-size:.85rem; color:#1A3A5C; margin-bottom:4px; }
-      </style></head><body><div class="card">
-        <div class="emoji">✅</div>
-        <h1>Presença confirmada!</h1>
-        <p>Obrigado, ${_escaparHtml(dados.cliente_nome)}. Te esperamos!</p>
-        <div class="info">
-          <span>📋 ${_escaparHtml(cfg ? cfg.nome_exibicao : dados.servico)}</span>
-          <span>📅 ${_escaparHtml(dados.data_agendada)} às ${_escaparHtml(dados.hora_agendada)}</span>
-        </div>
-        <p style="font-size:.85rem">Em caso de imprevisto, entre em contato pelo WhatsApp.</p>
-      </div></body></html>`;
-  } catch (err) {
-    html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
-      <meta name="viewport" content="width=device-width,initial-scale=1">
-      <title>Erro</title>
-      <style>body{font-family:system-ui,sans-serif;display:flex;align-items:center;
-        justify-content:center;min-height:100vh;margin:0;background:#F4F6F9;}
-        .card{background:#fff;border-radius:16px;padding:40px 32px;max-width:360px;
+      <style>body{font-family:system-ui,sans-serif;background:#F4F6F9;display:flex;
+        align-items:center;justify-content:center;min-height:100vh;margin:0;padding:16px;box-sizing:border-box;}
+        .c{background:#fff;border-radius:16px;padding:32px 24px;max-width:400px;width:100%;
           text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.1);}
-        h1{color:#C0392B;}</style></head>
-      <body><div class="card"><h1>⚠️ Ops!</h1>
-        <p style="color:#5A6478">${_escaparHtml(err.message)}</p>
-      </div></body></html>`;
+        h1{color:#1A3A5C;margin:0 0 8px;font-size:1.3rem;}
+        p{color:#5A6478;line-height:1.6;margin:0 0 8px;}
+        .info{background:#EBF2FB;border-radius:10px;padding:12px 16px;margin:16px 0;text-align:left;}
+        .info span{display:block;font-size:.85rem;color:#1A3A5C;margin-bottom:4px;}</style></head>
+      <body><div class="c"><div style="font-size:3rem;margin-bottom:12px">✅</div>
+        <h1>Presença confirmada!</h1>
+        <p>Obrigado, ${_esc(dados.cliente_nome)}. Te esperamos!</p>
+        <div class="info">
+          <span>📋 ${_esc(cfg?cfg.nome_exibicao:dados.servico)}</span>
+          <span>📅 ${_esc(dados.data_agendada)} às ${_esc(dados.hora_agendada)}</span>
+        </div></div></body></html>`;
+  } catch (err) {
+    html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Erro</title>
+      <style>body{font-family:system-ui;display:flex;align-items:center;justify-content:center;
+        min-height:100vh;margin:0;background:#F4F6F9;}
+        .c{background:#fff;border-radius:16px;padding:32px 24px;max-width:360px;text-align:center;}</style></head>
+      <body><div class="c"><h1 style="color:#C0392B">⚠️ ${_esc(err.message)}</h1></div></body></html>`;
   }
   return HtmlService.createHtmlOutput(html);
 }
 
-// ─── Lembrete automático por e-mail ───────────────────────────
-// Rodado pelo trigger horário. Para configurar, execute uma vez:
-//   configurarLembrete()
+// ─── Lembrete + notificação de encaixe (trigger horário) ─────
 function _enviarLembretes() {
-  const agora     = new Date();
-  const em2horas  = new Date(agora.getTime() + 2 * 60 * 60 * 1000);
-  const dataAlvo  = _isoData(em2horas);
-  const horaAlvo  = _isoHora(em2horas);
-
-  const aba  = _aba('agendamentos');
-  const rows = _todasAsLinhas(aba);
+  const agora  = new Date();
+  const aba    = _aba('agendamentos');
+  const rows   = _todasAsLinhas(aba);
+  const gasUrl = ScriptApp.getService().getUrl();
 
   for (const r of rows) {
-    if (r.data_agendada !== dataAlvo) continue;
     if (r.status !== 'agendado' && r.status !== 'confirmado') continue;
-    if (r.lembrete_enviado === true || r.lembrete_enviado === 'TRUE') continue;
+    const dtAg  = new Date(`${r.data_agendada}T${r.hora_agendada}:00`);
+    const diffMs = dtAg - agora;
 
-    // Checa se a hora do agendamento está a ~2h do agora
-    const [hA, mA] = r.hora_agendada.split(':').map(Number);
-    const [hAlvo, mAlvo] = horaAlvo.split(':').map(Number);
-    const diffMin = (hA * 60 + mA) - (hAlvo * 60 + mAlvo);
-    if (diffMin < -15 || diffMin > 75) continue; // janela de ~1h
+    // 2h antes: lembrete de confirmação por e-mail
+    if (diffMs > 60*60*1000 && diffMs <= 2*60*60*1000
+        && r.status === 'agendado'
+        && !(r.lembrete_enviado === true || r.lembrete_enviado === 'TRUE')) {
+      const email = String(r.cliente_email||'').trim();
+      if (email && email.includes('@')) {
+        const cfg    = _obterLinhaConfig(r.servico);
+        const nomeS  = cfg ? cfg.nome_exibicao : r.servico;
+        const tempoE = Number(cfg&&cfg.media_minutos>0?cfg.media_minutos:cfg&&cfg.tempo_estimado_min)||60;
+        const horFim = _calcularHorarioFim(r.hora_agendada, tempoE);
+        const urlConf = `${gasUrl}?acao=confirmarPresenca&id=${r.id}`;
+        try {
+          MailApp.sendEmail({
+            to: email,
+            subject: `Lembrete: ${nomeS} às ${r.hora_agendada} — confirme sua presença`,
+            body: `Olá, ${r.cliente_nome}!\n\nLembrete do seu agendamento:\n\n`+
+              `📋 Serviço: ${nomeS}\n📅 Data: ${r.data_agendada}\n`+
+              `🕐 Horário: ${r.hora_agendada} → término previsto ~${horFim}\n\n`+
+              `Confirme sua presença: ${urlConf}\n\nSe não puder comparecer, avise o quanto antes. Obrigado!`,
+          });
+          const { linha } = _encontrarLinha(aba, 'id', r.id);
+          if (linha) _setarCelula(aba, linha, 'lembrete_enviado', true);
+        } catch (_) {}
+      }
+    }
 
-    const email = String(r.cliente_email || '').trim();
-    if (!email || !email.includes('@')) continue; // sem e-mail, pula
-
-    const cfg       = _obterLinhaConfig(r.servico);
-    const nomeServ  = cfg ? cfg.nome_exibicao : r.servico;
-    const tempoEst  = Number(cfg && cfg.media_minutos > 0 ? cfg.media_minutos : cfg && cfg.tempo_estimado_min) || 60;
-    const horarioFim = _calcularHorarioFim(r.hora_agendada, tempoEst);
-
-    // Monta GAS URL de confirmação
-    const gasUrl = ScriptApp.getService().getUrl();
-    const urlConfirmar = `${gasUrl}?acao=confirmarPresenca&id=${r.id}`;
-
-    const assunto = `Lembrete: ${nomeServ} às ${r.hora_agendada} — confirme sua presença`;
-    const corpo   = `Olá, ${r.cliente_nome}!\n\n` +
-      `Lembrando do seu agendamento:\n\n` +
-      `📋 Serviço: ${nomeServ}\n` +
-      `📅 Data: ${r.data_agendada}\n` +
-      `🕐 Horário: ${r.hora_agendada} → término previsto ~${horarioFim}\n\n` +
-      `Por favor, confirme sua presença clicando no link abaixo:\n${urlConfirmar}\n\n` +
-      `Se não puder comparecer, entre em contato o quanto antes. Obrigado!`;
-
-    try {
-      MailApp.sendEmail({ to: email, subject: assunto, body: corpo });
+    // 30 min antes: se não confirmou, notifica lista de espera
+    if (diffMs > 0 && diffMs <= 30*60*1000
+        && r.status === 'agendado'
+        && !(r.encaixe_notificado === true || r.encaixe_notificado === 'TRUE')) {
+      _notificarEspera(r.data_agendada, r.servico, r.hora_agendada);
       const { linha } = _encontrarLinha(aba, 'id', r.id);
-      if (linha) _setarCelula(aba, linha, 'lembrete_enviado', true);
+      if (linha) _setarCelula(aba, linha, 'encaixe_notificado', true);
+    }
+  }
+}
+
+function _notificarEspera(data, servico, hora) {
+  const abaE   = _aba('lista_espera');
+  const espera = _todasAsLinhas(abaE)
+    .filter(r => r.servico === servico && r.data_desejada === data
+      && !(r.notificado === true || r.notificado === 'TRUE'));
+  if (!espera.length) return;
+
+  const cfg    = _obterLinhaConfig(servico);
+  const nomeS  = cfg ? cfg.nome_exibicao : servico;
+  const urlSite = `${SITE_URL}/agendar.html?servico=${servico}`;
+
+  for (const r of espera) {
+    const email = String(r.email||'').trim();
+    if (!email || !email.includes('@')) continue;
+    try {
+      MailApp.sendEmail({
+        to: email,
+        subject: `🔓 Horário pode abrir — ${nomeS} em ${data}`,
+        body: `Olá, ${r.nome}!\n\n`+
+          `Boa notícia: o horário das ${hora} para ${nomeS} em ${data} pode ficar disponível.\n\n`+
+          `Acesse agora para tentar agendar (corra — a vaga é por ordem de chegada):\n${urlSite}\n\n`+
+          `Atenção: o horário só é garantido após confirmação do agendamento.`,
+      });
+      const { linha } = _encontrarLinha(abaE, 'id', r.id);
+      if (linha) _setarCelula(abaE, linha, 'notificado', true);
     } catch (_) {}
   }
 }
 
-// Cria trigger de 1 em 1 hora. Execute UMA VEZ manualmente no editor.
+// Cria trigger horário. Execute UMA VEZ manualmente no editor.
 function configurarLembrete() {
-  // Remove triggers duplicados antes de criar
   ScriptApp.getProjectTriggers()
     .filter(t => t.getHandlerFunction() === '_enviarLembretes')
     .forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('_enviarLembretes').timeBased().everyHours(1).create();
+  Logger.log('Trigger criado!');
+}
 
-  ScriptApp.newTrigger('_enviarLembretes')
-    .timeBased()
-    .everyHours(1)
-    .create();
-
-  Logger.log('Trigger de lembrete criado com sucesso!');
+// ─── Configurações (públicas = apenas ativos) ─────────────────
+function obterConfig(p) {
+  _garantirConfigInicial();
+  _migrarConfig();
+  const rows    = _todasAsLinhas(_aba('config'));
+  const isAdmin = p && p.token === ADMIN_TOKEN;
+  const servicos = isAdmin ? rows : rows.filter(r => {
+    const a = r.ativo;
+    return a === true || a === 'TRUE' || a === '' || a === undefined || a === null;
+  });
+  return { servicos };
 }
 
 // ─── Avaliações ───────────────────────────────────────────────
 function salvarAvaliacao(p) {
-  if (!p.agendamento_id || !p.nota) throw new Error('agendamento_id e nota obrigatórios.');
+  if (!p.agendamento_id || !p.nota) throw new Error('agendamento_id e nota obrigatorios.');
   const nota = Number(p.nota);
   if (nota < 1 || nota > 5) throw new Error('Nota de 1 a 5.');
   const aba2 = _aba('agendamentos');
@@ -410,57 +453,75 @@ function salvarAvaliacao(p) {
 
 function buscarAvaliacoes(p) {
   const todas = _todasAsLinhas(_aba('avaliacoes'));
-  todas.sort((a, b) => new Date(b.data) - new Date(a.data));
-  return { avaliacoes: todas.slice(0, Number(p && p.limite) || 10) };
+  todas.sort((a,b) => new Date(b.data) - new Date(a.data));
+  return { avaliacoes: todas.slice(0, Number(p&&p.limite)||10) };
 }
 
 // ─── Estatísticas (admin) ─────────────────────────────────────
-function obterEstatisticas() {
+function obterEstatisticas(p) {
   const todos      = _todasAsLinhas(_aba('agendamentos'));
   const concluidos = todos.filter(r => r.status === 'concluido');
   const receita    = concluidos.reduce((s,r) => s + (Number(r.valor_final)||0), 0);
   const notas      = todos.filter(r => r.avaliacao_nota).map(r => Number(r.avaliacao_nota));
   return {
     total_agendamentos: todos.length,
-    concluidos:   concluidos.length,
-    agendados:    todos.filter(r => r.status === 'agendado').length,
-    confirmados:  todos.filter(r => r.status === 'confirmado').length,
-    em_andamento: todos.filter(r => r.status === 'em_andamento').length,
-    cancelados:   todos.filter(r => r.status === 'cancelado').length,
-    receita_total: Math.round(receita * 100) / 100,
-    nota_media:    notas.length ? Math.round(_mediaDe(notas) * 10) / 10 : null,
+    concluidos:   concluidos.length, agendados: todos.filter(r=>r.status==='agendado').length,
+    confirmados:  todos.filter(r=>r.status==='confirmado').length,
+    em_andamento: todos.filter(r=>r.status==='em_andamento').length,
+    cancelados:   todos.filter(r=>r.status==='cancelado').length,
+    receita_total: Math.round(receita*100)/100,
+    nota_media: notas.length ? Math.round(_mediaDe(notas)*10)/10 : null,
   };
 }
 
-// ─── Ping / health-check ─────────────────────────────────────
+// ─── Ping ─────────────────────────────────────────────────────
 function _ping() {
   let sheetOk = false, abas = [];
-  try {
-    const ss = SpreadsheetApp.openById(SHEET_ID);
-    abas     = ss.getSheets().map(s => s.getName());
-    sheetOk  = abas.length > 0;
-  } catch (_) {}
+  try { const ss = SpreadsheetApp.openById(SHEET_ID); abas = ss.getSheets().map(s=>s.getName()); sheetOk = true; } catch(_) {}
   return { versao: VERSAO, timestamp: new Date().toISOString(), sheet_ok: sheetOk, abas, sheet_id: SHEET_ID.slice(-8) };
 }
 
-// ─── Config inicial ───────────────────────────────────────────
+// ─── Config inicial + migração ────────────────────────────────
+const _PACOTES_FOTO = JSON.stringify([
+  { horas: 4,  label: '4 horas',       valor: 400 },
+  { horas: 6,  label: '6 horas',       valor: 550 },
+  { horas: 8,  label: '8 horas',       valor: 700 },
+]);
+
 function _garantirConfigInicial() {
   const aba  = _aba('config');
-  const rows = _todasAsLinhas(aba);
-  if (rows.length > 0) return;
+  if (_todasAsLinhas(aba).length > 0) return;
   const servicos = [
-    ['manutencao', 'Manutenção de Computadores', 'Notebook, desktop, formatação, vírus', 120, 150, 50, 0, 0, true],
-    ['fotografia', 'Fotografia',                 'Eventos, retratos, produto',           180, 200, 60, 0, 0, true],
-    ['motorista',  'Motorista Particular',        'Viagens, traslados, eventos',           60,  80, 40, 0, 0, true],
+    ['manutencao','Manutenção de Computadores','Notebook, desktop, formatação, vírus',120,150,50,0,0,true,'seg-sex','flat',''],
+    ['fotografia', 'Fotografia',               'Eventos, retratos, produto',          240,400,  0,0,0,true,'todos', 'horas',_PACOTES_FOTO],
+    ['motorista',  'Motorista Particular',      'Viagens, traslados, eventos',          60, 80, 40,0,0,true,'todos', 'flat', ''],
   ];
   for (const s of servicos) aba.appendRow(s);
 }
 
-// ─── Garantir usuário ─────────────────────────────────────────
+function _migrarConfig() {
+  const aba  = _aba('config');
+  const rows = _todasAsLinhas(aba);
+  if (!rows.length) return;
+  const defaults = {
+    manutencao: { dias_semana:'seg-sex', precificacao:'flat',  precos_json:'' },
+    fotografia:  { dias_semana:'todos',   precificacao:'horas', precos_json:_PACOTES_FOTO },
+    motorista:   { dias_semana:'todos',   precificacao:'flat',  precos_json:'' },
+  };
+  for (const r of rows) {
+    if (r.dias_semana) continue; // já migrado
+    const def  = defaults[r.servico] || {};
+    const { linha } = _encontrarLinha(aba, 'servico', r.servico);
+    if (!linha) continue;
+    for (const [campo, valor] of Object.entries(def)) _setarCelula(aba, linha, campo, valor);
+  }
+}
+
+// ─── Helpers ─────────────────────────────────────────────────
 function _garantirUsuario(nome, whatsapp, email) {
-  const aba   = _aba('usuarios');
-  const fone  = _limparTelefone(whatsapp);
-  const rows  = _todasAsLinhas(aba);
+  const aba  = _aba('usuarios');
+  const fone = _limparTelefone(whatsapp);
+  const rows = _todasAsLinhas(aba);
   const exist = rows.find(r => _limparTelefone(r.whatsapp) === fone);
   if (exist) {
     const { linha, dados } = _encontrarLinha(aba, 'whatsapp', exist.whatsapp);
@@ -470,23 +531,19 @@ function _garantirUsuario(nome, whatsapp, email) {
   }
 }
 
-// ─── Atualiza média de tempo ──────────────────────────────────
 function _atualizarMedia(servico, duracao) {
   const aba = _aba('config');
   const { linha, dados } = _encontrarLinha(aba, 'servico', servico);
   if (!linha) return;
-  const total  = (Number(dados.total_execucoes)||0) + 1;
-  const media  = Math.round(((Number(dados.media_minutos)||0) * (total-1) + duracao) / total);
+  const total = (Number(dados.total_execucoes)||0) + 1;
+  const media = Math.round(((Number(dados.media_minutos)||0)*(total-1) + duracao) / total);
   _setarCelula(aba, linha, 'media_minutos',   media);
   _setarCelula(aba, linha, 'total_execucoes', total);
 }
 
-// ─── Helpers de Sheets ────────────────────────────────────────
 function _aba(nome) {
-  const ss  = SpreadsheetApp.openById(SHEET_ID);
-  let   aba = ss.getSheetByName(nome);
-  if (!aba) aba = ss.insertSheet(nome); // cria aba automaticamente
-  return aba;
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  return ss.getSheetByName(nome) || ss.insertSheet(nome);
 }
 
 function _garantirCabecalhos() {
@@ -494,19 +551,13 @@ function _garantirCabecalhos() {
   for (const [nome, headers] of Object.entries(HEADERS)) {
     let aba = ss.getSheetByName(nome);
     if (!aba) aba = ss.insertSheet(nome);
-
-    const ultimaCol = aba.getLastColumn();
-    const atual = ultimaCol > 0 ? aba.getRange(1,1,1,ultimaCol).getValues()[0] : [];
-
+    const ultCol = aba.getLastColumn();
+    const atual  = ultCol > 0 ? aba.getRange(1,1,1,ultCol).getValues()[0] : [];
     if (!atual[0]) {
-      // Vazio — preenche tudo
       aba.getRange(1,1,1,headers.length).setValues([headers]);
     } else {
-      // Migração: adiciona colunas novas que ainda não existem
       const faltando = headers.filter(h => !atual.includes(h));
-      if (faltando.length > 0) {
-        aba.getRange(1, atual.length+1, 1, faltando.length).setValues([faltando]);
-      }
+      if (faltando.length > 0) aba.getRange(1,atual.length+1,1,faltando.length).setValues([faltando]);
     }
   }
 }
@@ -514,33 +565,28 @@ function _garantirCabecalhos() {
 function _todasAsLinhas(aba) {
   const data = aba.getDataRange().getValues();
   if (data.length < 2) return [];
-  const headers = data[0];
-  return data.slice(1).map(row => {
-    const obj = {};
-    headers.forEach((h,i) => obj[h] = row[i] ?? '');
-    return obj;
-  });
+  const h = data[0];
+  return data.slice(1).map(row => { const o={}; h.forEach((k,i)=>o[k]=row[i]??''); return o; });
 }
 
 function _encontrarLinha(aba, campo, valor) {
-  const data    = aba.getDataRange().getValues();
-  const headers = data[0];
-  const colIdx  = headers.indexOf(campo);
-  if (colIdx === -1) return { linha: null, dados: null };
-  for (let i = 1; i < data.length; i++) {
-    if (String(data[i][colIdx]) === String(valor)) {
-      const obj = {};
-      headers.forEach((h,j) => obj[h] = data[i][j] ?? '');
-      return { linha: i+1, dados: obj };
+  const data = aba.getDataRange().getValues();
+  const h    = data[0];
+  const ci   = h.indexOf(campo);
+  if (ci === -1) return { linha:null, dados:null };
+  for (let i=1; i<data.length; i++) {
+    if (String(data[i][ci]) === String(valor)) {
+      const o={}; h.forEach((k,j)=>o[k]=data[i][j]??'');
+      return { linha:i+1, dados:o };
     }
   }
-  return { linha: null, dados: null };
+  return { linha:null, dados:null };
 }
 
 function _setarCelula(aba, linha, campo, valor) {
-  const headers = aba.getRange(1,1,1,aba.getLastColumn()).getValues()[0];
-  const col     = headers.indexOf(campo) + 1;
-  if (col > 0) aba.getRange(linha, col).setValue(valor);
+  const h   = aba.getRange(1,1,1,aba.getLastColumn()).getValues()[0];
+  const col = h.indexOf(campo)+1;
+  if (col>0) aba.getRange(linha,col).setValue(valor);
 }
 
 function _obterLinhaConfig(servico) {
@@ -549,30 +595,22 @@ function _obterLinhaConfig(servico) {
 }
 
 function _calcularHorarioFim(hora, minutos) {
-  const [h, m] = hora.split(':').map(Number);
-  const totalMin = h * 60 + m + Number(minutos);
-  return `${String(Math.floor(totalMin/60)).padStart(2,'0')}:${String(totalMin%60).padStart(2,'0')}`;
+  const [h,m] = hora.split(':').map(Number);
+  const t = h*60+m+Number(minutos);
+  return `${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;
 }
 
 function _isoData(d) {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 
-function _isoHora(d) {
-  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+function _esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-function _escaparHtml(str) {
-  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
+function _novoId()          { return Utilities.getUuid(); }
+function _limparTelefone(t) { return String(t||'').replace(/\D/g,''); }
+function _mediaDe(arr)      { return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0; }
 
-function _novoId()           { return Utilities.getUuid(); }
-function _limparTelefone(t)  { return String(t||'').replace(/\D/g,''); }
-function _mediaDe(arr)       { return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0; }
-
-function _ok(dados) {
-  return ContentService.createTextOutput(JSON.stringify({ok:true,...dados})).setMimeType(ContentService.MimeType.JSON);
-}
-function _erro(msg) {
-  return ContentService.createTextOutput(JSON.stringify({ok:false,erro:msg})).setMimeType(ContentService.MimeType.JSON);
-}
+function _ok(d)   { return ContentService.createTextOutput(JSON.stringify({ok:true,...d})).setMimeType(ContentService.MimeType.JSON); }
+function _erro(m) { return ContentService.createTextOutput(JSON.stringify({ok:false,erro:m})).setMimeType(ContentService.MimeType.JSON); }

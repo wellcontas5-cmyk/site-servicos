@@ -3,355 +3,572 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Agende seu serviço com Wellington Andrade — rápido e sem complicação.">
+  <meta name="description" content="Agende seu serviço com Wellington Andrade.">
   <title>Agendar — Wellington Andrade</title>
   <link rel="icon" type="image/svg+xml" href="img/logo.svg">
   <link rel="stylesheet" href="css/estilo.css">
-  <script>
-    (function() {
-      const salvo = localStorage.getItem('ws_tema');
-      const sistemaDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      document.documentElement.setAttribute('data-tema', salvo || (sistemaDark ? 'escuro' : 'claro'));
-    })();
-  </script>
+  <script>(function(){const s=localStorage.getItem('ws_tema'),d=window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.setAttribute('data-tema',s||(d?'escuro':'claro'));})();</script>
   <style>
-    .form-grupo { margin-bottom: 20px; }
-    .form-grupo label {
-      display: block;
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--cor-texto-suave);
-      margin-bottom: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .form-grupo input,
-    .form-grupo select,
-    .form-grupo textarea {
-      width: 100%;
-      padding: 14px 16px;
-      border: 1.5px solid var(--cor-borda);
-      border-radius: var(--raio);
-      font-size: 1rem;
-      font-family: var(--fonte);
-      background: var(--cor-card);
-      color: var(--cor-texto);
-      box-sizing: border-box;
-      transition: border-color 0.2s;
-    }
-    .form-grupo input:focus,
-    .form-grupo select:focus,
-    .form-grupo textarea:focus {
-      outline: none;
-      border-color: var(--cor-primaria);
-    }
-    .form-grupo textarea { resize: vertical; min-height: 90px; }
+    /* ── Formulário ── */
+    .fg { margin-bottom: 18px; }
+    .fg label { display: block; font-size: .82rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: .04em; color: var(--cor-texto-suave); margin-bottom: 5px; }
+    .fg input, .fg select, .fg textarea {
+      width: 100%; padding: 13px 14px; border: 1.5px solid var(--cor-borda);
+      border-radius: var(--raio); font-size: 1rem; font-family: var(--fonte);
+      background: var(--cor-card); color: var(--cor-texto); box-sizing: border-box; }
+    .fg input:focus, .fg select:focus, .fg textarea:focus
+      { outline: none; border-color: var(--cor-primaria); }
+    .fg textarea { resize: vertical; min-height: 80px; }
 
-    /* Slots de horário */
-    .slots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    /* ── Card serviço selecionado ── */
+    .card-serv {
+      background: var(--cor-primaria); color: #fff;
+      border-radius: var(--raio); padding: 16px; margin-bottom: 20px;
+      display: flex; align-items: center; gap: 12px; }
+    .card-serv__icone { font-size: 2rem; flex-shrink: 0; }
+    .card-serv__nome  { font-weight: 700; font-size: 1.05rem; }
+    .card-serv__info  { font-size: .82rem; opacity: .85; margin-top: 3px; }
+
+    /* ── Pacotes fotografia ── */
+    .pacotes { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
+    .pacote {
+      border: 2px solid var(--cor-borda); border-radius: var(--raio); padding: 14px 16px;
+      cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+      background: var(--cor-card); transition: all .15s; }
+    .pacote:hover:not(.sem-sinal) { border-color: var(--cor-primaria); }
+    .pacote.selecionado { border-color: var(--cor-primaria); background: rgba(26,58,92,.06); }
+    .pacote.combinar    { border-style: dashed; }
+    .pacote__label   { font-weight: 700; font-size: .95rem; }
+    .pacote__desc    { font-size: .78rem; color: var(--cor-texto-suave); margin-top: 2px; }
+    .pacote__valor   { font-weight: 700; color: var(--cor-primaria); font-size: 1rem; white-space: nowrap; }
+
+    /* ── Subtipos manutenção ── */
+    .subtipo-wrap { margin-bottom: 20px; }
+
+    /* ── Calendário ── */
+    .calendario { margin-bottom: 20px; }
+    .cal-cabecalho {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px; }
+    .cal-titulo { font-weight: 700; font-size: 1rem; }
+    .cal-nav { background: none; border: 1.5px solid var(--cor-borda); border-radius: 8px;
+      width: 36px; height: 36px; cursor: pointer; font-size: 1.1rem; color: var(--cor-texto); }
+    .cal-nav:disabled { opacity: .3; cursor: not-allowed; }
+    .cal-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr);
+      gap: 4px; }
+    .cal-dia-sem {
+      text-align: center; font-size: .7rem; font-weight: 700;
+      color: var(--cor-texto-suave); padding: 4px 0; text-transform: uppercase; }
+    .cal-dia {
+      aspect-ratio: 1; border-radius: 8px; display: flex; align-items: center;
+      justify-content: center; font-size: .9rem; font-weight: 600;
+      cursor: pointer; position: relative; transition: all .15s; border: 2px solid transparent; }
+    .cal-dia.vazio       { background: none; cursor: default; }
+    .cal-dia.passado     { color: var(--cor-borda); cursor: not-allowed; }
+    .cal-dia.nao_util    { color: var(--cor-borda); cursor: not-allowed; }
+    .cal-dia.bloqueado   { background: rgba(192,57,43,.08); color: var(--cor-erro); cursor: not-allowed; }
+    .cal-dia.lotado      { background: var(--cor-fundo); color: var(--cor-texto-suave); cursor: not-allowed; }
+    .cal-dia.disponivel  { background: rgba(26,122,74,.12); color: #1A7A4A; cursor: pointer; }
+    .cal-dia.disponivel:hover  { background: rgba(26,122,74,.22); }
+    .cal-dia.selecionado { border-color: var(--cor-primaria); background: var(--cor-primaria); color: #fff !important; }
+    .cal-dia.hoje        { font-weight: 900; }
+    .cal-carregando { text-align: center; padding: 24px 0; color: var(--cor-texto-suave); font-size:.9rem; }
+
+    /* ── Legenda ── */
+    .legenda { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .leg-item { display: flex; align-items: center; gap: 5px; font-size: .75rem; color: var(--cor-texto-suave); }
+    .leg-cor { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+
+    /* ── Slots ── */
+    .slots-wrap  { margin-bottom: 20px; }
+    .slots-titulo { font-size: .82rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .04em; color: var(--cor-texto-suave); margin-bottom: 8px; }
+    .slots       { display: flex; flex-wrap: wrap; gap: 7px; }
     .slot {
-      padding: 10px 16px;
-      border: 1.5px solid var(--cor-borda);
-      border-radius: var(--raio);
-      font-size: 0.95rem;
-      font-weight: 600;
-      background: var(--cor-card);
-      color: var(--cor-texto);
-      cursor: pointer;
-      transition: all 0.15s;
-    }
+      padding: 9px 14px; border: 1.5px solid var(--cor-borda); border-radius: var(--raio);
+      font-size: .9rem; font-weight: 600; background: var(--cor-card); color: var(--cor-texto);
+      cursor: pointer; transition: all .15s; }
     .slot:hover:not(:disabled)  { border-color: var(--cor-primaria); color: var(--cor-primaria); }
-    .slot.selecionado           { background: var(--cor-primaria); color: #fff; border-color: var(--cor-primaria); }
-    .slot:disabled              { opacity: 0.35; cursor: not-allowed; }
-    .slot-carregando            { color: var(--cor-texto-suave); font-size: 0.9rem; padding: 10px 0; }
+    .slot.selecionado            { background: var(--cor-primaria); color: #fff; border-color: var(--cor-primaria); }
+    .slot:disabled               { opacity: .32; cursor: not-allowed; }
 
-    /* Card de serviço selecionado */
-    .card-servico-selecionado {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 16px;
-      border-radius: var(--raio);
-      background: var(--cor-primaria);
-      color: #fff;
-      margin-bottom: 24px;
-    }
-    .card-servico-selecionado__icone { font-size: 2rem; flex-shrink: 0; }
-    .card-servico-selecionado__nome  { font-weight: 700; font-size: 1.1rem; }
-    .card-servico-selecionado__desc  { font-size: 0.85rem; opacity: 0.85; margin-top: 2px; }
-    .card-servico-selecionado__valor { font-size: 0.85rem; opacity: 0.85; margin-top: 4px; }
+    /* ── Info encaixe / término ── */
+    .info-box {
+      border-left: 3px solid var(--cor-primaria); background: var(--cor-fundo);
+      padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: .88rem;
+      margin-bottom: 16px; line-height: 1.5; }
 
-    /* Estado de sucesso */
-    .confirmacao {
-      display: none;
-      text-align: center;
-      padding: 32px 16px;
-    }
-    .confirmacao__emoji { font-size: 3.5rem; margin-bottom: 12px; }
-    .confirmacao__titulo { font-size: 1.4rem; font-weight: 700; margin-bottom: 8px; }
-    .confirmacao__desc { color: var(--cor-texto-suave); line-height: 1.6; margin-bottom: 24px; }
+    /* ── Encaixe (dia lotado) ── */
+    .encaixe-card { border: 1.5px dashed var(--cor-acento); border-radius: var(--raio);
+      padding: 16px; margin-bottom: 20px; background: rgba(232,96,10,.04); }
+    .encaixe-titulo { font-weight: 700; color: var(--cor-acento); margin-bottom: 4px; font-size: .95rem; }
+    .encaixe-desc   { font-size: .85rem; color: var(--cor-texto-suave); margin-bottom: 10px; }
 
-    /* Info inline */
-    .info-tempo {
-      font-size: 0.85rem;
-      color: var(--cor-texto-suave);
-      margin-top: 6px;
-      padding: 10px 12px;
-      background: var(--cor-fundo);
-      border-radius: 8px;
-      border-left: 3px solid var(--cor-primaria);
-    }
+    /* ── Confirmação ── */
+    .tela-conf { display: none; text-align: center; padding: 24px 16px 80px; }
+    .tela-conf__emoji  { font-size: 3rem; margin-bottom: 10px; }
+    .tela-conf__titulo { font-size: 1.3rem; font-weight: 700; margin-bottom: 8px; }
+    .tela-conf__desc   { color: var(--cor-texto-suave); line-height: 1.6; margin-bottom: 20px; }
 
     /* Erro inline */
-    .erro-inline {
-      display: none;
-      color: var(--cor-erro);
-      font-size: 0.85rem;
-      margin-top: 6px;
-      padding: 10px 12px;
-      background: rgba(192,57,43,0.08);
-      border-radius: 8px;
-    }
+    .erro-inline { display: none; color: var(--cor-erro); font-size: .85rem; margin: 8px 0 0;
+      padding: 10px 12px; background: rgba(192,57,43,.08); border-radius: 8px; }
   </style>
 </head>
 <body>
 
-  <header style="background: var(--cor-primaria); padding: 16px; display: flex; align-items: center; gap: 12px;">
-    <a href="index.html" style="color: rgba(255,255,255,0.8); text-decoration: none; font-size: 1.5rem; line-height: 1;">‹</a>
+  <header style="background:var(--cor-primaria);padding:16px;display:flex;align-items:center;gap:12px;">
+    <a href="index.html" style="color:rgba(255,255,255,.8);text-decoration:none;font-size:1.5rem;line-height:1">‹</a>
     <div>
-      <div style="color: rgba(255,255,255,0.7); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em;">Wellington Andrade</div>
-      <div style="color: #fff; font-weight: 700; font-size: 1.05rem;">Agendar serviço</div>
+      <div style="color:rgba(255,255,255,.7);font-size:.78rem;text-transform:uppercase;letter-spacing:.05em">Wellington Andrade</div>
+      <div style="color:#fff;font-weight:700;font-size:1.05rem" id="titulo-pag">Agendar serviço</div>
     </div>
   </header>
 
-  <main class="container" style="padding: 24px 16px 80px;">
+  <!-- ── FORMULÁRIO ──────────────────────────────────────── -->
+  <main class="container" style="padding:20px 16px 80px;" id="main-form">
 
     <!-- Serviço selecionado -->
-    <div class="card-servico-selecionado" id="card-servico">
-      <div class="card-servico-selecionado__icone" id="servico-icone">🖥️</div>
+    <div class="card-serv" id="card-serv">
+      <div class="card-serv__icone" id="serv-icone">🖥️</div>
       <div>
-        <div class="card-servico-selecionado__nome"  id="servico-nome">Carregando...</div>
-        <div class="card-servico-selecionado__desc"  id="servico-desc"></div>
-        <div class="card-servico-selecionado__valor" id="servico-valor"></div>
+        <div class="card-serv__nome"  id="serv-nome">Carregando...</div>
+        <div class="card-serv__info"  id="serv-info"></div>
       </div>
     </div>
 
-    <!-- Formulário -->
-    <form id="form-agendamento" novalidate>
+    <!-- FOTOGRAFIA: pacotes por hora -->
+    <div id="secao-pacotes" style="display:none; margin-bottom:20px;">
+      <div class="fg"><label>Duração do serviço</label></div>
+      <div class="pacotes" id="lista-pacotes"></div>
+    </div>
 
-      <div class="form-grupo">
+    <!-- MANUTENÇÃO: tipo de serviço -->
+    <div id="secao-subtipo" style="display:none; margin-bottom:20px;">
+      <div class="fg">
+        <label for="campo-subtipo">Tipo de problema</label>
+        <select id="campo-subtipo">
+          <option value="">Selecione o tipo de problema...</option>
+          <option>Computador não liga / não inicia</option>
+          <option>Lentidão ou travamentos</option>
+          <option>Vírus ou malware</option>
+          <option>Tela com problema (linhas, escuro, quebrada)</option>
+          <option>Superaquecimento / desligando sozinho</option>
+          <option>Sem acesso à internet / Wi-Fi</option>
+          <option>Formatação e reinstalação do sistema</option>
+          <option>Instalação e configuração de programas</option>
+          <option>Troca de peça (HD, SSD, memória, fonte)</option>
+          <option>Recuperação de dados</option>
+          <option>Configuração de rede / roteador</option>
+          <option>Notebook: bateria ou carregador com problema</option>
+          <option>Teclado, mouse ou hardware externo</option>
+          <option>Outro (descrevo nas observações)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- CALENDÁRIO ──────────────────────────────────────── -->
+    <div class="card" style="margin-bottom:20px; padding:16px;">
+      <div class="cal-cabecalho">
+        <button class="cal-nav" id="btn-mes-ant" onclick="mudarMes(-1)">‹</button>
+        <span class="cal-titulo" id="cal-titulo">—</span>
+        <button class="cal-nav" onclick="mudarMes(1)">›</button>
+      </div>
+      <div class="cal-grid" id="cal-dias-sem"></div>
+      <div class="cal-grid" id="cal-grid">
+        <div class="cal-carregando" style="grid-column:1/-1">Carregando calendário...</div>
+      </div>
+      <div class="legenda" style="margin-top:12px; margin-bottom:0;">
+        <div class="leg-item"><div class="leg-cor" style="background:rgba(26,122,74,.2)"></div>Disponível</div>
+        <div class="leg-item"><div class="leg-cor" style="background:var(--cor-fundo); border:1px solid var(--cor-borda)"></div>Lotado</div>
+        <div class="leg-item"><div class="leg-cor" style="background:rgba(192,57,43,.12)"></div>Bloqueado</div>
+      </div>
+    </div>
+
+    <!-- ENCAIXE (aparece quando dia lotado) -->
+    <div class="encaixe-card" id="encaixe-card" style="display:none;">
+      <div class="encaixe-titulo">🔔 Avise-me se abrir vaga</div>
+      <div class="encaixe-desc">Este dia está lotado. Deixe seu e-mail e te avisamos se um horário ficar disponível.</div>
+      <div class="fg" style="margin-bottom:8px;">
+        <input type="text"  id="esp-nome"  placeholder="Seu nome" style="margin-bottom:8px;">
+        <input type="email" id="esp-email" placeholder="seu@email.com">
+      </div>
+      <button class="btn btn--secundario" style="width:100%;" onclick="cadastrarEspera()">Quero ser avisado</button>
+      <div class="erro-inline" id="esp-erro"></div>
+      <div style="display:none;color:var(--cor-sucesso);font-size:.88rem;margin-top:8px;" id="esp-ok">
+        ✅ Cadastrado! Você será avisado por e-mail se abrir vaga.
+      </div>
+    </div>
+
+    <!-- SLOTS de horário -->
+    <div class="slots-wrap" id="secao-slots" style="display:none;">
+      <div class="slots-titulo">Horários disponíveis</div>
+      <div class="slots" id="lista-slots"></div>
+      <input type="hidden" id="campo-hora">
+      <div class="info-box" id="info-horario" style="display:none; margin-top:12px;"></div>
+    </div>
+
+    <!-- FORMULÁRIO do cliente -->
+    <form id="form-ag" novalidate style="display:none;">
+      <div class="fg">
         <label for="campo-nome">Seu nome</label>
-        <input type="text" id="campo-nome" name="nome" placeholder="Como prefere ser chamado" autocomplete="given-name" required>
+        <input type="text" id="campo-nome" placeholder="Como prefere ser chamado" autocomplete="given-name" required>
       </div>
-
-      <div class="form-grupo">
-        <label for="campo-whatsapp">WhatsApp</label>
-        <input type="tel" id="campo-whatsapp" name="whatsapp" placeholder="(12) 99999-9999" autocomplete="tel" required inputmode="numeric">
+      <div class="fg">
+        <label for="campo-wpp">WhatsApp</label>
+        <input type="tel" id="campo-wpp" placeholder="(12) 99999-9999" autocomplete="tel" required inputmode="numeric">
       </div>
-
-      <div class="form-grupo">
-        <label for="campo-email">E-mail <span style="font-weight: 400; text-transform: none;">(opcional)</span></label>
-        <input type="email" id="campo-email" name="email" placeholder="para receber confirmação" autocomplete="email" inputmode="email">
+      <div class="fg">
+        <label for="campo-email">E-mail <span style="font-weight:400;text-transform:none">(para lembrete de confirmação)</span></label>
+        <input type="email" id="campo-email" placeholder="seu@email.com" autocomplete="email" inputmode="email">
       </div>
-
-      <div class="form-grupo">
-        <label for="campo-data">Data desejada</label>
-        <input type="date" id="campo-data" name="data" required>
+      <div class="fg">
+        <label for="campo-obs">Observações <span style="font-weight:400;text-transform:none">(opcional)</span></label>
+        <textarea id="campo-obs" placeholder="Descreva detalhes do serviço..."></textarea>
       </div>
-
-      <div class="form-grupo">
-        <label>Horário</label>
-        <div class="slots" id="slots-horario">
-          <span class="slot-carregando">Selecione uma data primeiro</span>
-        </div>
-        <input type="hidden" id="campo-hora" name="hora">
-        <div class="info-tempo" id="info-tempo" style="display:none;"></div>
-      </div>
-
-      <div class="form-grupo">
-        <label for="campo-obs">Observações <span style="font-weight: 400; text-transform: none;">(opcional)</span></label>
-        <textarea id="campo-obs" name="obs" placeholder="Descreva o problema ou detalhes do serviço..."></textarea>
-      </div>
-
-      <div class="erro-inline" id="erro-form"></div>
-
-      <button type="submit" id="btn-agendar" class="btn btn--primario" style="width: 100%; font-size: 1.05rem; padding: 16px;">
+      <div class="erro-inline" id="form-erro"></div>
+      <button type="submit" id="btn-ag" class="btn btn--primario" style="width:100%;font-size:1.05rem;padding:16px;">
         Confirmar agendamento
       </button>
-
     </form>
-
-    <!-- Tela de confirmação -->
-    <div class="confirmacao" id="tela-confirmacao">
-      <div class="confirmacao__emoji">🎉</div>
-      <div class="confirmacao__titulo">Agendamento confirmado!</div>
-      <div class="confirmacao__desc" id="conf-desc"></div>
-      <a id="conf-whatsapp" href="#" class="btn btn--primario" style="display:inline-flex; gap:8px; text-decoration:none; margin-bottom: 12px;">
-        💬 Avisar pelo WhatsApp
-      </a>
-      <br>
-      <a href="index.html" class="btn btn--secundario" style="display:inline-flex; text-decoration:none;">
-        ← Voltar ao início
-      </a>
-    </div>
 
   </main>
 
+  <!-- ── CONFIRMAÇÃO ─────────────────────────────────────── -->
+  <div class="tela-conf" id="tela-conf">
+    <div class="tela-conf__emoji">🎉</div>
+    <div class="tela-conf__titulo">Agendamento confirmado!</div>
+    <div class="tela-conf__desc" id="conf-desc"></div>
+    <a id="conf-wpp" href="#" class="btn btn--primario"
+       style="display:inline-flex;gap:8px;text-decoration:none;margin-bottom:12px;">
+      💬 Avisar Wellington pelo WhatsApp
+    </a><br>
+    <a href="index.html" class="btn btn--secundario"
+       style="display:inline-flex;text-decoration:none;">← Voltar ao início</a>
+  </div>
+
   <script src="js/config.js"></script>
   <script>
-    // ─── Info de cada serviço (espelho do config.gs — atualizado ao obterConfig) ───
+    // ── Dados do serviço ─────────────────────────────────────
     const SERVICOS_INFO = {
-      manutencao: { icone: '🖥️', nome: 'Manutenção de Computadores', desc: 'Notebook, desktop, formatação, vírus — domicílio' },
-      fotografia:  { icone: '📷', nome: 'Fotografia',                 desc: 'Eventos, retratos, produto — entrega digital' },
-      motorista:   { icone: '🚗', nome: 'Motorista Particular',       desc: 'Viagens, traslados, eventos — conforto e pontualidade' },
+      manutencao: { icone:'🖥️', nome:'Manutenção de Computadores', dias:'Seg–Sex' },
+      fotografia:  { icone:'📷', nome:'Fotografia',                 dias:'Todos os dias' },
+      motorista:   { icone:'🚗', nome:'Motorista Particular',       dias:'Todos os dias' },
     };
 
-    // ─── Lê ?servico= da URL ──────────────────────────────────────────────────
     const params  = new URLSearchParams(location.search);
     const servico = params.get('servico') || 'manutencao';
     const info    = SERVICOS_INFO[servico] || SERVICOS_INFO.manutencao;
 
-    document.getElementById('servico-icone').textContent = info.icone;
-    document.getElementById('servico-nome').textContent  = info.nome;
-    document.getElementById('servico-desc').textContent  = info.desc;
+    document.getElementById('serv-icone').textContent = info.icone;
+    document.getElementById('serv-nome').textContent  = info.nome;
+    document.getElementById('serv-info').textContent  = info.dias;
 
-    // Carrega valor e tempo estimado do backend
-    chamarGAS({ acao: 'obterConfig' }).then(resp => {
-      const cfg = (resp.servicos || []).find(s => s.servico === servico);
+    // ── Estado global ────────────────────────────────────────
+    let calAno  = new Date().getFullYear();
+    let calMes  = new Date().getMonth() + 1; // 1-12
+    let diaSel  = '';
+    let horaSel = '';
+    let pacSel  = null; // { horas, label, valor } para fotografia
+    let cfgServico = null; // config do backend
+    let disponibilidade = {}; // data → status
+
+    const DIAS_SEM = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+    const MESES    = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
+                      'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+    // ── Carrega configuração do serviço ──────────────────────
+    chamarGAS({ acao:'obterConfig' }).then(resp => {
+      const cfg = (resp.servicos||[]).find(s => s.servico === servico);
       if (!cfg) return;
-      const tempoBase = Number(cfg.media_minutos) > 0 ? Number(cfg.media_minutos) : Number(cfg.tempo_estimado_min);
-      tempoEstimadoMin = tempoBase; // atualiza global para cálculo de fim
-      document.getElementById('servico-valor').textContent =
-        `R$ ${Number(cfg.valor_base).toFixed(2)} · duração ~${tempoBase} min` +
-        (cfg.valor_hora_extra > 0 ? ` (extra: R$ ${Number(cfg.valor_hora_extra).toFixed(2)}/h)` : '');
-    }).catch(() => {});
+      cfgServico = cfg;
+      const tempoEst = Number(cfg.media_minutos)>0 ? Number(cfg.media_minutos) : Number(cfg.tempo_estimado_min);
 
-    // ─── Data mínima = amanhã ─────────────────────────────────────────────────
-    const campoData = document.getElementById('campo-data');
-    const amanha = new Date();
-    amanha.setDate(amanha.getDate() + 1);
-    campoData.min = amanha.toISOString().split('T')[0];
-    campoData.addEventListener('change', carregarSlots);
+      // Fotografia: mostrar pacotes
+      if (cfg.precificacao === 'horas' && cfg.precos_json) {
+        try {
+          const pacotes = JSON.parse(cfg.precos_json);
+          document.getElementById('secao-pacotes').style.display = '';
+          const lista = document.getElementById('lista-pacotes');
+          lista.innerHTML = pacotes.map(pk => `
+            <div class="pacote" data-horas="${pk.horas}" onclick="selecionarPacote(${JSON.stringify(pk).replace(/"/g,'&quot;')}, this)">
+              <div>
+                <div class="pacote__label">${pk.label}</div>
+                <div class="pacote__desc">${_descPacote(pk.horas)}</div>
+              </div>
+              <div class="pacote__valor">R$ ${Number(pk.valor).toFixed(2)}</div>
+            </div>`).join('') +
+            `<div class="pacote combinar" onclick="abrirWhatsAppFoto()">
+              <div>
+                <div class="pacote__label">Mais de 8 horas</div>
+                <div class="pacote__desc">Casamentos longos, eventos especiais</div>
+              </div>
+              <div class="pacote__valor" style="color:var(--cor-acento)">A combinar →</div>
+            </div>`;
+        } catch(_) {}
+      }
 
-    // ─── Slots de horário ─────────────────────────────────────────────────────
-    let horaSelecionada = '';
+      // Manutenção: mostrar dropdown de subtipo
+      if (servico === 'manutencao') {
+        document.getElementById('secao-subtipo').style.display = '';
+      }
+    }).catch(()=>{});
 
-    async function carregarSlots() {
-      const data = campoData.value;
-      if (!data) return;
-      const container = document.getElementById('slots-horario');
-      container.innerHTML = '<span class="slot-carregando">Carregando horários...</span>';
-      document.getElementById('info-tempo').style.display = 'none';
-      horaSelecionada = '';
-      document.getElementById('campo-hora').value = '';
+    function _descPacote(h) {
+      if (h===4) return 'Ensaios, eventos curtos, formatura';
+      if (h===6) return 'Eventos, festas, pequenos casamentos';
+      if (h===8) return 'Casamentos, eventos do dia todo';
+      return 'Para eventos especiais e datas marcantes';
+    }
+
+    function selecionarPacote(pk, el) {
+      document.querySelectorAll('.pacote').forEach(p=>p.classList.remove('selecionado'));
+      el.classList.add('selecionado');
+      pacSel = pk;
+    }
+
+    function abrirWhatsAppFoto() {
+      const msg = encodeURIComponent('Olá Wellington! Preciso de fotografia por mais de 8 horas. Podemos combinar o valor?');
+      window.open(`https://wa.me/${CONFIG.WHATSAPP}?text=${msg}`, '_blank');
+    }
+
+    // ── CALENDÁRIO ───────────────────────────────────────────
+    renderizarCabecalhoSemana();
+    carregarMes(calAno, calMes);
+
+    function renderizarCabecalhoSemana() {
+      const grid = document.getElementById('cal-dias-sem');
+      grid.innerHTML = DIAS_SEM.map(d=>`<div class="cal-dia-sem">${d}</div>`).join('');
+    }
+
+    async function carregarMes(ano, mes) {
+      document.getElementById('cal-titulo').textContent = `${MESES[mes-1]} ${ano}`;
+      document.getElementById('btn-mes-ant').disabled = (ano <= new Date().getFullYear() && mes <= new Date().getMonth()+1);
+      const grid = document.getElementById('cal-grid');
+      grid.innerHTML = '<div class="cal-carregando" style="grid-column:1/-1">Carregando...</div>';
 
       try {
-        const resp = await chamarGAS({ acao: 'buscarHorarios', data });
-        container.innerHTML = '';
-        for (const slot of resp.slots || []) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'slot';
-          btn.textContent = slot.hora;
-          if (!slot.disponivel) btn.disabled = true;
-          btn.addEventListener('click', () => selecionarSlot(slot.hora, btn));
-          container.appendChild(btn);
-        }
-      } catch (_) {
-        container.innerHTML = '<span class="slot-carregando" style="color:var(--cor-erro)">Erro ao carregar horários. Tente novamente.</span>';
+        const r = await chamarGAS({ acao:'buscarDisponibilidadeMes', servico, ano, mes });
+        disponibilidade = {};
+        for (const d of r.resultado||[]) disponibilidade[d.data] = d.status;
+        renderizarCalendario(ano, mes, r.resultado||[]);
+      } catch(_) {
+        grid.innerHTML = '<div class="cal-carregando" style="grid-column:1/-1;color:var(--cor-erro)">Erro ao carregar. Tente novamente.</div>';
       }
     }
 
-    // Tempo estimado vindo do backend (minutos)
-    let tempoEstimadoMin = 60;
+    function renderizarCalendario(ano, mes, dias) {
+      const grid    = document.getElementById('cal-grid');
+      const primDia = new Date(ano, mes-1, 1).getDay(); // 0=Dom
+      const hoje    = _isoHoje();
+      let   html    = '';
 
-    function selecionarSlot(hora, btn) {
-      document.querySelectorAll('.slot').forEach(b => b.classList.remove('selecionado'));
-      btn.classList.add('selecionado');
-      horaSelecionada = hora;
-      document.getElementById('campo-hora').value = hora;
+      // Células vazias antes do dia 1
+      for (let i=0; i<primDia; i++) html += '<div class="cal-dia vazio"></div>';
 
-      // Calcula horário de término estimado
-      const [h, m] = hora.split(':').map(Number);
-      const fimTotalMin = h * 60 + m + tempoEstimadoMin;
-      const horarioFim = `${String(Math.floor(fimTotalMin / 60)).padStart(2, '0')}:${String(fimTotalMin % 60).padStart(2, '0')}`;
+      for (const d of dias) {
+        const isHoje = d.data === hoje;
+        const isSel  = d.data === diaSel;
+        let   cls    = `cal-dia ${d.status}${isHoje?' hoje':''}${isSel?' selecionado':''}`;
+        const click  = (d.status==='disponivel' && !isSel)
+          ? `onclick="selecionarDia('${d.data}', this)"`
+          : (d.status==='lotado' ? `onclick="mostrarEncaixe('${d.data}', this)"` : '');
+        html += `<div class="${cls}" ${click} title="${_tituloStatus(d.status)}">${d.dia}</div>`;
+      }
 
-      document.getElementById('info-tempo').style.display = 'block';
-      document.getElementById('info-tempo').innerHTML =
-        `🕐 Início: <strong>${hora}</strong> &nbsp;→&nbsp; término previsto: <strong>~${horarioFim}</strong>`+
-        ` <span style="color:var(--cor-texto-suave)">(~${tempoEstimadoMin} min)</span>`;
+      grid.innerHTML = html;
     }
 
-    // ─── Envio do formulário ──────────────────────────────────────────────────
-    document.getElementById('form-agendamento').addEventListener('submit', async e => {
+    function _tituloStatus(s) {
+      return { disponivel:'Disponível', lotado:'Lotado — clique para encaixe', bloqueado:'Indisponível', nao_util:'Dia não útil', passado:'' }[s]||'';
+    }
+
+    function mudarMes(delta) {
+      calMes += delta;
+      if (calMes > 12) { calMes = 1;  calAno++; }
+      if (calMes < 1)  { calMes = 12; calAno--; }
+      diaSel = ''; horaSel = '';
+      document.getElementById('campo-hora').value = '';
+      document.getElementById('secao-slots').style.display = 'none';
+      document.getElementById('form-ag').style.display    = 'none';
+      document.getElementById('encaixe-card').style.display = 'none';
+      carregarMes(calAno, calMes);
+    }
+
+    async function selecionarDia(data, el) {
+      diaSel = data; horaSel = '';
+      document.getElementById('campo-hora').value = '';
+      document.getElementById('info-horario').style.display = 'none';
+      document.getElementById('encaixe-card').style.display = 'none';
+
+      // Valida pacote fotografia
+      if (servico === 'fotografia' && !pacSel) {
+        document.getElementById('secao-pacotes').scrollIntoView({ behavior:'smooth' });
+        return;
+      }
+
+      // Atualiza visual do calendário
+      document.querySelectorAll('.cal-dia.selecionado').forEach(d=>d.classList.remove('selecionado'));
+      el.classList.add('selecionado');
+
+      // Carrega slots
+      const secSlots = document.getElementById('secao-slots');
+      secSlots.style.display = '';
+      document.getElementById('lista-slots').innerHTML = '<span style="font-size:.85rem;color:var(--cor-texto-suave)">Carregando horários...</span>';
+      document.getElementById('form-ag').style.display = 'none';
+
+      try {
+        const r = await chamarGAS({ acao:'buscarHorarios', servico, data });
+        renderizarSlots(r.slots||[], data);
+      } catch(_) {
+        document.getElementById('lista-slots').innerHTML = '<span style="color:var(--cor-erro);font-size:.85rem">Erro ao carregar. Tente novamente.</span>';
+      }
+
+      secSlots.scrollIntoView({ behavior:'smooth', block:'nearest' });
+    }
+
+    function mostrarEncaixe(data, el) {
+      diaSel = data;
+      document.querySelectorAll('.cal-dia.selecionado').forEach(d=>d.classList.remove('selecionado'));
+      el.classList.add('selecionado');
+      document.getElementById('secao-slots').style.display   = 'none';
+      document.getElementById('form-ag').style.display        = 'none';
+      document.getElementById('encaixe-card').style.display   = '';
+      document.getElementById('encaixe-card').scrollIntoView({ behavior:'smooth', block:'nearest' });
+    }
+
+    function renderizarSlots(slots, data) {
+      const lista = document.getElementById('lista-slots');
+      if (!slots.length) {
+        lista.innerHTML = '<span style="font-size:.85rem;color:var(--cor-texto-suave)">Nenhum horário disponível neste dia.</span>';
+        return;
+      }
+      lista.innerHTML = slots.map(s => {
+        const [d,m,y] = data.split('-').reverse();
+        return `<button type="button" class="slot${!s.disponivel?' ':''}"
+          ${!s.disponivel?'disabled':''}
+          onclick="selecionarSlot('${s.hora}', this)">${s.hora}</button>`;
+      }).join('');
+    }
+
+    function selecionarSlot(hora, btn) {
+      document.querySelectorAll('.slot').forEach(b=>b.classList.remove('selecionado'));
+      btn.classList.add('selecionado');
+      horaSel = hora;
+      document.getElementById('campo-hora').value = hora;
+
+      // Calcula horário de fim
+      const tempoEst = cfgServico
+        ? (Number(cfgServico.media_minutos)>0 ? Number(cfgServico.media_minutos) : Number(cfgServico.tempo_estimado_min))
+        : (pacSel ? pacSel.horas*60 : 60);
+      const [h,m] = hora.split(':').map(Number);
+      const fimTot = h*60+m+tempoEst;
+      const horFim = `${String(Math.floor(fimTot/60)).padStart(2,'0')}:${String(fimTot%60).padStart(2,'0')}`;
+
+      const valorLabel = pacSel ? ` · R$ ${Number(pacSel.valor).toFixed(2)}` : (cfgServico?` · a partir de R$ ${Number(cfgServico.valor_base).toFixed(2)}`:'');
+      const info = document.getElementById('info-horario');
+      info.style.display = '';
+      info.innerHTML = `🕐 Início: <strong>${hora}</strong> &nbsp;→&nbsp; término previsto: <strong>~${horFim}</strong><span style="color:var(--cor-texto-suave)"> (~${tempoEst} min${valorLabel})</span>`;
+
+      // Exibe formulário
+      document.getElementById('form-ag').style.display = '';
+      document.getElementById('form-ag').scrollIntoView({ behavior:'smooth', block:'nearest' });
+    }
+
+    // ── Lista de espera ─────────────────────────────────────
+    async function cadastrarEspera() {
+      const nome  = document.getElementById('esp-nome').value.trim();
+      const email = document.getElementById('esp-email').value.trim();
+      if (!nome || !email) return _erroEsp('Informe nome e e-mail.');
+      try {
+        const r = await chamarGAS({ acao:'cadastrarEspera', nome, email, servico, data_desejada: diaSel });
+        if (!r.ok) throw new Error(r.erro);
+        document.getElementById('esp-ok').style.display = '';
+        document.getElementById('esp-erro').style.display = 'none';
+      } catch(e) { _erroEsp(e.message); }
+    }
+
+    function _erroEsp(msg) {
+      const el = document.getElementById('esp-erro');
+      el.textContent = msg; el.style.display = '';
+    }
+
+    // ── Envio do formulário ─────────────────────────────────
+    document.getElementById('form-ag').addEventListener('submit', async e => {
       e.preventDefault();
-      const btn  = document.getElementById('btn-agendar');
-      const erro = document.getElementById('erro-form');
+      const btn  = document.getElementById('btn-ag');
+      const erro = document.getElementById('form-erro');
       erro.style.display = 'none';
 
       const nome     = document.getElementById('campo-nome').value.trim();
-      const whatsapp = document.getElementById('campo-whatsapp').value.trim();
+      const wpp      = document.getElementById('campo-wpp').value.trim();
       const email    = document.getElementById('campo-email').value.trim();
-      const data     = document.getElementById('campo-data').value;
-      const hora     = document.getElementById('campo-hora').value;
       const obs      = document.getElementById('campo-obs').value.trim();
+      const subtipo  = document.getElementById('campo-subtipo') ? document.getElementById('campo-subtipo').value : '';
 
-      if (!nome)     return _mostrarErro('Informe seu nome.');
-      if (!whatsapp) return _mostrarErro('Informe seu WhatsApp.');
-      if (!data)     return _mostrarErro('Selecione uma data.');
-      if (!hora)     return _mostrarErro('Selecione um horário.');
+      if (!nome)   return _erroForm('Informe seu nome.');
+      if (!wpp)    return _erroForm('Informe seu WhatsApp.');
+      if (!diaSel) return _erroForm('Selecione uma data no calendário.');
+      if (!horaSel)return _erroForm('Selecione um horário.');
+      if (servico === 'fotografia' && !pacSel) return _erroForm('Selecione a duração do serviço de fotografia.');
 
-      btn.disabled = true;
-      btn.textContent = 'Aguarde...';
+      btn.disabled = true; btn.textContent = 'Aguarde...';
 
       try {
-        const resp = await chamarGAS({
+        const r = await chamarGAS({
           acao:              'agendar',
           cliente_nome:      nome,
-          cliente_whatsapp:  whatsapp,
+          cliente_whatsapp:  wpp,
           cliente_email:     email,
           servico,
-          data_agendada:     data,
-          hora_agendada:     hora,
+          subservico:        subtipo || (pacSel ? pacSel.label : ''),
+          data_agendada:     diaSel,
+          hora_agendada:     horaSel,
           observacoes:       obs,
+          duracao_horas:     pacSel ? pacSel.horas : '',
         });
+        if (!r.ok) throw new Error(r.erro||'Erro ao agendar.');
 
-        if (!resp.ok) throw new Error(resp.erro || 'Erro ao agendar.');
+        // Monta confirmação
+        const [a,m,d] = diaSel.split('-');
+        const dataLeg = new Date(diaSel+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+        const valorStr = pacSel ? `R$ ${Number(pacSel.valor).toFixed(2)}` : (r.valor_estimado ? `a partir de R$ ${Number(r.valor_estimado).toFixed(2)}` : '');
 
-        // Monta data legível
-        const dataObj   = new Date(data + 'T12:00:00');
-        const dataLeg   = dataObj.toLocaleDateString('pt-BR', { weekday:'long', day:'numeric', month:'long' });
-        const descricao = `${info.nome} em ${dataLeg} às ${hora}. Te esperamos!`;
+        document.getElementById('conf-desc').innerHTML =
+          `<strong>${info.nome}</strong><br>${dataLeg} às ${horaSel}<br>` +
+          (r.horario_fim_estimado ? `Término previsto: ~${r.horario_fim_estimado}<br>` : '') +
+          (valorStr ? `${valorStr}` : '') +
+          (email ? `<br><span style="font-size:.85rem">Um lembrete será enviado para ${email} 2h antes.</span>` : '');
 
-        document.getElementById('conf-desc').textContent = descricao;
-
-        // Link WhatsApp para Wellington confirmar
         const msgWpp = encodeURIComponent(
-          `Olá Wellington! Acabei de agendar pelo site:\n\n` +
-          `📋 Serviço: ${info.nome}\n` +
-          `📅 Data: ${dataLeg} às ${hora}\n` +
-          `👤 Nome: ${nome}\n` +
-          (obs ? `📝 Obs: ${obs}\n` : '') +
-          `\nAguardando confirmação! 😊`
+          `Olá Wellington! Acabei de agendar pelo site:\n\n`+
+          `${info.icone} ${info.nome}\n📅 ${dataLeg} às ${horaSel}\n`+
+          (pacSel?`⏱️ ${pacSel.label}\n`:'')+
+          (subtipo?`🔧 ${subtipo}\n`:'')+
+          (obs?`📝 ${obs}\n`:'')+
+          `👤 ${nome} · ${wpp}`
         );
-        document.getElementById('conf-whatsapp').href = `https://wa.me/${CONFIG.WHATSAPP}?text=${msgWpp}`;
+        document.getElementById('conf-wpp').href = `https://wa.me/${CONFIG.WHATSAPP}?text=${msgWpp}`;
 
-        document.getElementById('form-agendamento').style.display   = 'none';
-        document.getElementById('card-servico').style.display        = 'none';
-        document.getElementById('tela-confirmacao').style.display    = 'block';
-
-      } catch (err) {
-        _mostrarErro(err.message || 'Não foi possível agendar. Tente novamente ou entre em contato pelo WhatsApp.');
-        btn.disabled = false;
-        btn.textContent = 'Confirmar agendamento';
+        document.getElementById('main-form').style.display = 'none';
+        document.getElementById('tela-conf').style.display = '';
+      } catch(err) {
+        _erroForm(err.message||'Não foi possível agendar. Tente novamente ou entre em contato pelo WhatsApp.');
+        btn.disabled = false; btn.textContent = 'Confirmar agendamento';
       }
     });
 
-    function _mostrarErro(msg) {
-      const el = document.getElementById('erro-form');
-      el.textContent = '⚠️ ' + msg;
-      el.style.display = 'block';
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    function _erroForm(msg) {
+      const el = document.getElementById('form-erro');
+      el.textContent = '⚠️ '+msg; el.style.display = '';
+      el.scrollIntoView({ behavior:'smooth', block:'center' });
+    }
+
+    function _isoHoje() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     }
   </script>
 
