@@ -16,39 +16,70 @@ perguntas de triagem e agenda um horário disponível.
 
 | Serviço | Modalidade | Observação |
 |---|---|---|
-| Manutenção de computadores | Domicílio / Presencial | Notebook, desktop, lentidão, vírus, formatação |
+| Manutenção de computadores | Domicílio / A combinar | Notebook, desktop, lentidão, vírus, formatação |
 | Fotografia | A combinar | Eventos, retratos, produto |
 | Motorista particular | Deslocamento | Viagens, traslados, eventos |
 
 ---
 
-## Tecnologias
+## Tecnologias — decisão final
 
 | Camada | Tecnologia | Custo |
 |---|---|---|
-| Hospedagem | GitHub Pages | Gratuito |
-| Frontend | HTML + CSS + JavaScript puro | Gratuito |
-| Autenticação | Firebase Authentication (e-mail/senha) | Gratuito (plano Spark) |
-| Banco de dados | Firebase Firestore | Gratuito até 50k leituras/dia |
-| QR Code | qr-code-styling (lib JS) ou gerado offline | Gratuito |
+| Hospedagem | GitHub Pages | R$0 para sempre |
+| Frontend | HTML + CSS + JavaScript puro | R$0 para sempre |
+| Backend / banco de dados | Google Sheets + Apps Script | R$0 para sempre |
+| Agenda do Wellington | Google Calendar (via Apps Script) | R$0 para sempre |
+| QR Code | Gerado offline / lib JS | R$0 para sempre |
+| **Total** | | **R$0/mês** |
 
-**Por que Firebase e não Google Sheets + Apps Script?**
-Apps Script funciona bem para os apps Flutter (mobile), mas para web tem latência alta
-(2–5s por requisição) e não escala bem para múltiplos usuários simultâneos.
-Firebase responde em <200ms e tem SDK JavaScript nativo — melhor escolha para web.
+**Por que Google Sheets e não Firebase?**
+- Gratuito definitivamente (sem risco de cobrar no futuro)
+- Mesmo padrão já conhecido dos apps Flutter (I Speaking, CF, CE, etc.)
+- Dados de agendamento são texto simples — para encher 15 GB seriam
+  ~15 milhões de agendamentos. Risco zero de estourar.
+- Latência de 2–5s por requisição é aceitável num formulário de agendamento
+- Os dados ficam numa planilha Google que Wellington abre direto no Drive
+
+---
+
+## Integração com Google Agenda ⭐
+
+Quando um cliente confirma um agendamento, o Apps Script cria automaticamente
+um evento no Google Calendar do Wellington. Zero trabalho manual.
+
+**O evento criado contém:**
+- Título: `[Serviço] — Nome do Cliente`
+  - Ex.: `Manutenção — João Silva`
+- Data e hora: o slot escolhido pelo cliente
+- Duração: configurável por serviço (ex.: 1h para manutenção, 2h para fotografia)
+- Descrição: problema descrito + respostas da triagem + telefone
+- Lembrete automático: 1 hora antes (configurável)
+
+**Vantagens práticas:**
+- Wellington abre o Google Agenda no celular e vê o dia todo organizado
+- Funciona offline (o app do Google Agenda sincroniza)
+- Se precisar reagendar, edita direto no Agenda — o Sheets atualiza via webhook
+- Compartilhável: se quiser, cria um calendário secundário "Serviços" e
+  compartilha com alguém de confiança (parceiro, familiar)
+
+**Pedidos de horário extra:**
+- Ficam no Sheets com status `aguardando_aprovação`
+- Wellington abre a planilha, aprova → GAS cria o evento no Calendar
+- Ou futuramente: botão de aprovação direto no painel admin do site
 
 ---
 
 ## Fluxo do cliente (passo a passo)
 
 ```
-1. Escaneia QR Code
+1. Escaneia QR Code no cartão de visita ou no celular do Wellington
        ↓
-2. Abre site no Chrome/Safari do celular
+2. Abre site no Chrome/Safari do celular (GitHub Pages)
        ↓
-3. Tela de boas-vindas com foto do Wellington + 3 serviços em cards
+3. Tela de boas-vindas com foto + 3 cards de serviço
        ↓
-4. Clica em um serviço
+4. Clica no serviço desejado
        ↓
 5. Triagem: responde 3–5 perguntas rápidas (varia por serviço)
        ↓
@@ -58,9 +89,9 @@ Firebase responde em <200ms e tem SDK JavaScript nativo — melhor escolha para 
        ↓
 8. Escolhe data e hora → confirma
        ↓
-9. Recebe confirmação na tela + e-mail automático
+9. GAS grava no Sheets + cria evento no Google Calendar do Wellington
        ↓
-10. Wellington recebe notificação do agendamento
+10. Cliente vê confirmação na tela com resumo do agendamento
 ```
 
 ---
@@ -82,7 +113,7 @@ Firebase responde em <200ms e tem SDK JavaScript nativo — melhor escolha para 
 
 ### Motorista particular
 - Origem e destino (campos livres)
-- Data e hora (campo de data/hora)
+- Data e hora preferida (campo de data/hora)
 - Número de passageiros (1–4)
 - Bagagem? (Sim / Não)
 
@@ -90,7 +121,7 @@ Firebase responde em <200ms e tem SDK JavaScript nativo — melhor escolha para 
 
 ## Agenda e horários
 
-### Horário padrão (automático na agenda)
+### Horário padrão (aparece automaticamente na agenda do site)
 - Segunda a sexta: 08h00 – 18h00
 - Slots de 1h (manutenção e fotografia) ou 30 min (consulta rápida)
 - Sábado e domingo: bloqueados por padrão
@@ -98,23 +129,71 @@ Firebase responde em <200ms e tem SDK JavaScript nativo — melhor escolha para 
 ### Horário extra (pedido especial)
 - Cliente marca "Preciso de horário fora do padrão" na triagem
 - Descreve o horário desejado (ex.: "sábado às 10h" ou "depois das 18h")
-- Agendamento fica com status **Aguardando aprovação**
-- Wellington aprova ou recusa no painel admin
-- Cliente recebe e-mail com o resultado
+- Agendamento fica com status **Aguardando aprovação** no Sheets
+- Wellington aprova na planilha → GAS cria evento no Google Calendar
+- Cliente recebe e-mail automático com o resultado
+
+### Bloqueio de datas
+- Wellington adiciona uma linha na aba "Bloqueios" da planilha
+- O site consulta essa aba e oculta esses slots automaticamente
+- Funciona para: feriados, férias, compromissos pessoais
+
+---
+
+## Estrutura da planilha Google Sheets
+
+### Aba `usuarios`
+| id | nome | email | telefone | senha_hash | criado_em |
+|---|---|---|---|---|---|
+
+### Aba `agendamentos`
+| id | usuario_id | servico | data_hora | status | descricao | triagem_json | criado_em |
+|---|---|---|---|---|---|---|---|
+| | | | | pendente / confirmado / concluido / cancelado | | | |
+
+### Aba `bloqueios`
+| data | hora_inicio | hora_fim | motivo |
+|---|---|---|---|
+
+### Aba `config`
+| chave | valor |
+|---|---|
+| horario_inicio | 08:00 |
+| horario_fim | 18:00 |
+| duracao_manutencao_min | 60 |
+| duracao_foto_min | 120 |
+| duracao_motorista_min | 60 |
+| calendar_id | (ID do calendário do Google) |
+
+---
+
+## Apps Script — funções planejadas
+
+| Função | O que faz |
+|---|---|
+| `doGet(e)` | Roteador principal — recebe todas as chamadas do frontend |
+| `cadastrar(nome, email, senha, tel)` | Cria usuário na aba usuarios |
+| `login(email, senha)` | Valida credenciais, retorna token de sessão |
+| `buscarHorariosDisponiveis(servico, data)` | Retorna slots livres do dia |
+| `criarAgendamento(dados)` | Grava no Sheets + cria evento no Calendar |
+| `aprovarHorarioExtra(agendamentoId)` | Aprova pedido especial + cria evento |
+| `cancelarAgendamento(id)` | Cancela + remove evento do Calendar |
+| `buscarAgendamentosDoUsuario(usuarioId)` | Histórico do cliente |
+| `buscarAgendamentosAdmin()` | Todos os agendamentos (só Wellington) |
 
 ---
 
 ## Painel do Wellington (admin)
 
-Tela protegida por login, acessível só pelo e-mail do dono.
+Tela protegida por login com o e-mail do dono.
 
-| Funcionalidade | Descrição |
+| Funcionalidade | Como funciona |
 |---|---|
-| Ver agendamentos do dia | Lista de hoje com nome, serviço, horário e status |
-| Aprovar/recusar pedidos extras | Horários fora do padrão |
-| Bloquear datas | Feriados, férias, dias indisponíveis |
-| Ver histórico de clientes | Nome, telefone, serviços anteriores |
-| Marcar agendamento como concluído | Fecha o atendimento |
+| Ver agendamentos do dia | Consulta Sheets, mostra lista |
+| Aprovar/recusar pedidos extras | Botão → chama GAS → cria/cancela evento no Calendar |
+| Bloquear datas | Adiciona linha na aba Bloqueios via formulário |
+| Ver histórico de clientes | Lista com nome, telefone, serviços anteriores |
+| Marcar como concluído | Atualiza status no Sheets |
 
 ---
 
@@ -122,18 +201,19 @@ Tela protegida por login, acessível só pelo e-mail do dono.
 
 A página inicial do site já funciona como cartão de visita:
 - Foto do Wellington
-- Nome e profissão
-- Serviços em cards visuais (ícone + nome)
+- Nome, profissão e slogan curto
+- 3 cards de serviço com ícone e breve descrição
 - Botão "Agendar" em cada card
 - Contato (WhatsApp, e-mail) no rodapé
 
 **Para usar como cartão físico:**
-1. Gerar QR Code a partir da URL do GitHub Pages
-2. Imprimir o QR Code (tamanho mínimo 3x3 cm para leitura fácil)
-3. Incluir no cartão de visita físico ou mostrar em tela cheia no celular
+1. Publicar o site no GitHub Pages
+2. Gerar QR Code a partir da URL (ferramentas gratuitas online)
+3. Imprimir o QR Code (mínimo 3×3 cm para leitura fácil)
+4. Colocar no cartão de visita físico
 
 **Para mostrar no celular:**
-- Abrir `qrcode.html` (página dedicada ao QR Code, fundo branco, sem nada em volta)
+- Abrir `qrcode.html` — página dedicada, fundo branco, QR enorme
 - Colocar em tela cheia — cliente aponta a câmera e escaneia
 
 ---
@@ -147,17 +227,19 @@ Site_Servicos/
 ├── agendar.html            # Escolha de serviço + triagem + agenda
 ├── confirmacao.html        # Confirmação do agendamento
 ├── admin.html              # Painel do Wellington (protegido)
-├── qrcode.html             # Só o QR Code em tela cheia (para mostrar no celular)
+├── qrcode.html             # Só o QR Code em tela cheia
 ├── css/
-│   └── estilo.css          # Estilos globais
+│   └── estilo.css          # Estilos globais (mobile-first)
 ├── js/
-│   ├── firebase.js         # Configuração do Firebase
-│   ├── auth.js             # Login, cadastro, sessão
-│   ├── agenda.js           # Lógica de horários e agendamento
+│   ├── config.js           # URL do GAS e constantes
+│   ├── auth.js             # Login, cadastro, sessão (localStorage)
+│   ├── agenda.js           # Busca slots disponíveis e agendamento
 │   └── admin.js            # Painel admin
 ├── img/
 │   ├── foto_wellington.jpg # Foto de perfil (a adicionar)
-│   └── qrcode.png          # QR Code gerado (a gerar após publicar)
+│   └── qrcode.png          # QR Code gerado após publicar
+├── backend/
+│   └── codigo.gs           # Apps Script (deploy como Web App)
 ├── PLANEJAMENTO.md         # Este arquivo
 └── README.md               # Instruções de deploy
 ```
@@ -168,38 +250,24 @@ Site_Servicos/
 
 | Ideia | Valor |
 |---|---|
-| **Avaliação pós-serviço** | Cliente dá nota de 1–5 após o atendimento → aparece no perfil público |
-| **Orçamento online** | Triagem gera um orçamento estimado antes do agendamento |
-| **WhatsApp automático** | Confirmação via API do WhatsApp Business (gratuita até certo volume) |
-| **Link de indicação** | Cliente ganha desconto ao indicar outro cliente |
-| **Galeria de fotos** | Para o serviço de fotografia, mostrar portfólio antes de agendar |
-| **Rastreamento de viagem** | Para motorista particular, link de localização em tempo real |
-| **Pagamento antecipado** | Integração com PIX ou Mercado Pago para cobrar sinal |
-| **Multi-profissional** | Adicionar outros prestadores com seus próprios painéis |
+| **Avaliação pós-serviço** | Cliente dá nota 1–5 → aparece no perfil público |
+| **Orçamento estimado** | Triagem gera valor aproximado antes de agendar |
+| **WhatsApp automático** | Confirmação via API WhatsApp Business (gratuita até certo volume) |
+| **Link de indicação** | Cliente indica outro e ganha desconto |
+| **Galeria de fotos** | Portfólio para o serviço de fotografia |
+| **Rastreamento de viagem** | Link de localização em tempo real para motorista |
+| **PIX integrado** | Cobrança de sinal antes de confirmar |
+| **Multi-profissional** | Outros prestadores com seus próprios painéis |
+| **Reagendamento pelo site** | Cliente cancela/remarca sem ligar |
+| **Lembretes automáticos** | GAS envia e-mail 24h e 1h antes para o cliente |
 
 ---
 
-## Custos estimados
+## Próximos passos antes de programar
 
-| Item | Custo |
-|---|---|
-| GitHub Pages (hospedagem) | R$ 0/mês |
-| Firebase (banco + auth) | R$ 0/mês (plano Spark, uso pequeno) |
-| Domínio próprio (opcional) | ~R$ 40/ano (`wellington.com.br` ou similar) |
-| **Total mínimo** | **R$ 0** |
-| **Com domínio próprio** | **~R$ 3,30/mês** |
-
----
-
-## Próximos passos
-
-- [ ] Wellington confirma: foto para o perfil, cores/estilo preferido
-- [ ] Criar conta no Firebase e copiar as credenciais
-- [ ] Implementar `index.html` (cartão de visita + serviços)
-- [ ] Implementar autenticação (login.html + auth.js)
-- [ ] Implementar triagem por serviço (agendar.html)
-- [ ] Implementar agenda com slots (agenda.js)
-- [ ] Implementar painel admin (admin.html)
-- [ ] Publicar no GitHub Pages
-- [ ] Gerar QR Code e criar qrcode.html
-- [ ] Testar fluxo completo no celular
+- [ ] Wellington cria repositório no GitHub e informa o usuário
+- [ ] Habilitar GitHub Pages no repositório (Settings → Pages → main)
+- [ ] Ter foto para o perfil do site
+- [ ] Definir cor/estilo preferido (escuro, claro, cor principal)
+- [ ] Criar planilha Google Sheets e compartilhar com a conta do GAS
+- [ ] Depois: implementar as páginas na ordem acima
