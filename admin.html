@@ -299,6 +299,65 @@
     .btn-modal-pri { background: var(--cor-acento); color: #fff; }
     .btn-modal-danger { background: var(--cor-erro); color: #fff; }
 
+    /* ── Edição de preços inline ── */
+    .edit-preco {
+      background: var(--cor-fundo);
+      border-top: 1px dashed var(--cor-borda);
+      padding: 14px 16px 16px;
+    }
+    .edit-preco__titulo {
+      font-size: .78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--cor-texto-suave);
+      margin-bottom: 10px;
+    }
+    .edit-preco .form-grupo { margin-bottom: 10px; }
+    .edit-preco .form-grupo input,
+    .edit-preco .form-grupo textarea {
+      padding: 9px 12px; font-size: .88rem;
+    }
+    .edit-preco__grade {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    @media (min-width: 480px) { .edit-preco__grade { grid-template-columns: repeat(3, 1fr); } }
+
+    /* Tabela de pacotes fotografia */
+    .pkg-tabela { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+    .pkg-tabela th {
+      font-size: .75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .04em; color: var(--cor-texto-suave);
+      padding: 4px 6px; text-align: left; border-bottom: 1px solid var(--cor-borda);
+    }
+    .pkg-tabela td { padding: 4px 6px; vertical-align: middle; }
+    .pkg-tabela input {
+      width: 100%; padding: 7px 8px; border: 1.5px solid var(--cor-borda);
+      border-radius: 6px; font-size: .86rem; background: var(--cor-card);
+      color: var(--cor-texto); box-sizing: border-box;
+    }
+    .pkg-tabela input:focus { outline: none; border-color: var(--cor-primaria); }
+    .pkg-tabela td:last-child { width: 36px; text-align: center; }
+    .btn-rm-pkg {
+      background: transparent; border: none; color: var(--cor-erro);
+      cursor: pointer; font-size: 1.1rem; padding: 2px 4px; line-height: 1;
+    }
+    .btn-add-pkg {
+      background: transparent; border: 1.5px dashed var(--cor-borda);
+      color: var(--cor-primaria); font-size: .82rem; font-weight: 600;
+      padding: 7px 12px; border-radius: 8px; cursor: pointer; width: 100%;
+      margin-bottom: 10px;
+    }
+    .btn-edit-preco {
+      padding: 5px 10px; border: 1.5px solid var(--cor-borda); border-radius: 8px;
+      font-size: .78rem; font-weight: 600; background: transparent; color: var(--cor-texto);
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .btn-edit-preco.aberto { border-color: var(--cor-primaria); color: var(--cor-primaria); }
+
     /* ── Configurações ── */
     .config-bloco { margin-bottom: 24px; }
     .config-bloco h3 { font-size: 0.95rem; font-weight: 700; margin: 0 0 12px;
@@ -446,7 +505,7 @@
     <!-- ── ABA: SERVIÇOS ──────────────────────────────────── -->
     <section class="secao-admin" id="sec-servicos">
       <div class="titulo-secao">Serviços disponíveis</div>
-      <div class="card" style="padding:0; overflow:hidden;" id="lista-servicos">
+      <div class="card" style="padding:0;" id="lista-servicos">
         <div class="vazio">Carregando...</div>
       </div>
       <p style="font-size:.82rem; color:var(--cor-texto-suave); margin-top:12px;">
@@ -973,22 +1032,170 @@
           const ativo    = s.ativo === true || s.ativo === 'TRUE' || s.ativo === '';
           const icone    = ICONES[s.servico] || '📋';
           const tempoEst = Number(s.media_minutos)>0 ? Number(s.media_minutos) : Number(s.tempo_estimado_min);
-          return `<div class="toggle-row">
-            <div class="toggle-info">
-              <strong>${icone} ${_esc(s.nome_exibicao)}</strong>
-              <span>R$ ${Number(s.valor_base).toFixed(2)} · ${tempoEst} min estimado
-                ${Number(s.total_execucoes)>0 ? ` (${s.total_execucoes} reais)` : ''}</span>
+          const isFoto   = s.precificacao === 'horas';
+          const precoLabel = isFoto
+            ? (() => { try { const p=JSON.parse(s.precos_json||'[]'); return p.length ? `a partir de R$ ${Number(p[0].valor).toFixed(0)}` : `R$ ${Number(s.valor_base).toFixed(0)}`; } catch(_){return 'ver pacotes';} })()
+            : `R$ ${Number(s.valor_base).toFixed(2)} · R$ ${Number(s.valor_hora_extra).toFixed(2)}/h extra`;
+
+          return `<div id="srv-wrap-${s.servico}">
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <strong>${icone} ${_esc(s.nome_exibicao)}</strong>
+                <span>${precoLabel} · ~${tempoEst} min${Number(s.total_execucoes)>0 ? ` (${s.total_execucoes} serv. reais)` : ''}</span>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button class="btn-edit-preco" id="btn-ep-${s.servico}"
+                  onclick="toggleEditPrecos('${s.servico}')">✏️ Preços</button>
+                <label class="switch">
+                  <input type="checkbox" ${ativo ? 'checked' : ''}
+                    onchange="toggleServico('${s.servico}', this.checked)">
+                  <span class="slider"></span>
+                </label>
+              </div>
             </div>
-            <label class="switch">
-              <input type="checkbox" ${ativo ? 'checked' : ''}
-                onchange="toggleServico('${s.servico}', this.checked)">
-              <span class="slider"></span>
-            </label>
+            <div class="edit-preco" id="edit-preco-${s.servico}" style="display:none;">
+              ${_formPrecos(s)}
+            </div>
           </div>`;
         }).join('') || '<div class="vazio">Nenhum serviço encontrado.</div>';
       } catch (_) {
         lista.innerHTML = '<div class="vazio" style="color:var(--cor-erro)">Erro ao carregar.</div>';
       }
+    }
+
+    function _formPrecos(s) {
+      const isFoto = s.precificacao === 'horas';
+      let pacotes = [];
+      try { pacotes = JSON.parse(s.precos_json || '[]'); } catch(_) {}
+
+      let pkgHtml = '';
+      if (isFoto) {
+        const rows = pacotes.map((pk, i) => `<tr>
+          <td><input type="number" value="${pk.horas}" min="1" max="48" style="width:56px;"></td>
+          <td><input type="text" value="${_esc(pk.label)}" placeholder="ex: 4 horas"></td>
+          <td><input type="number" value="${Number(pk.valor).toFixed(0)}" min="0" step="10" style="width:76px;"></td>
+          <td><button class="btn-rm-pkg" onclick="this.closest('tr').remove()" title="Remover">✕</button></td>
+        </tr>`).join('');
+        pkgHtml = `
+          <div class="edit-preco__titulo" style="margin-top:8px;">📦 Pacotes por duração</div>
+          <table class="pkg-tabela">
+            <thead><tr>
+              <th>Horas</th><th>Rótulo</th><th>Valor R$</th><th></th>
+            </tr></thead>
+            <tbody id="pkgs-${s.servico}">${rows}</tbody>
+          </table>
+          <button class="btn-add-pkg" onclick="adicionarPacote('${s.servico}')">+ Adicionar pacote</button>`;
+      }
+
+      return `
+        <div class="edit-preco__titulo">✏️ Editar preços — ${_esc(s.nome_exibicao)}</div>
+        <div class="form-grupo">
+          <label>Descrição curta (aparece no site)</label>
+          <input type="text" id="ep-desc-${s.servico}" value="${_esc(s.descricao||'')}"
+            placeholder="Resumo do serviço para o cliente">
+        </div>
+        ${isFoto ? pkgHtml : `
+        <div class="edit-preco__grade">
+          <div class="form-grupo" style="margin:0;">
+            <label>Valor base R$</label>
+            <input type="number" id="ep-vb-${s.servico}" value="${Number(s.valor_base).toFixed(2)}" min="0" step="1">
+          </div>
+          <div class="form-grupo" style="margin:0;">
+            <label>Hora extra R$/h</label>
+            <input type="number" id="ep-vhe-${s.servico}" value="${Number(s.valor_hora_extra).toFixed(2)}" min="0" step="1">
+          </div>
+          <div class="form-grupo" style="margin:0;">
+            <label>Tempo estimado (min)</label>
+            <input type="number" id="ep-tem-${s.servico}" value="${Number(s.tempo_estimado_min)||0}" min="15" step="15">
+          </div>
+        </div>`}
+        ${isFoto ? `
+        <div class="edit-preco__grade">
+          <div class="form-grupo" style="margin:0;">
+            <label>Valor base R$ (fallback)</label>
+            <input type="number" id="ep-vb-${s.servico}" value="${Number(s.valor_base).toFixed(2)}" min="0" step="1">
+          </div>
+          <div class="form-grupo" style="margin:0;">
+            <label>Tempo estimado (min)</label>
+            <input type="number" id="ep-tem-${s.servico}" value="${Number(s.tempo_estimado_min)||0}" min="15" step="15">
+          </div>
+        </div>` : ''}
+        <div class="msg msg--ok"   id="ep-ok-${s.servico}"></div>
+        <div class="msg msg--erro" id="ep-err-${s.servico}"></div>
+        <button class="btn btn--primario" style="width:100%;" onclick="salvarPrecos('${s.servico}', this)">
+          💾 Salvar preços
+        </button>`;
+    }
+
+    function toggleEditPrecos(servico) {
+      const painel = document.getElementById('edit-preco-' + servico);
+      const btn    = document.getElementById('btn-ep-' + servico);
+      const aberto = painel.style.display !== 'none';
+      painel.style.display = aberto ? 'none' : '';
+      btn.classList.toggle('aberto', !aberto);
+    }
+
+    function adicionarPacote(servico) {
+      const tbody = document.getElementById('pkgs-' + servico);
+      if (!tbody) return;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input type="number" placeholder="h" min="1" max="48" style="width:56px;"></td>
+        <td><input type="text" placeholder="ex: 10 horas"></td>
+        <td><input type="number" placeholder="R$" min="0" step="10" style="width:76px;"></td>
+        <td><button class="btn-rm-pkg" onclick="this.closest('tr').remove()" title="Remover">✕</button></td>`;
+      tbody.appendChild(tr);
+    }
+
+    async function salvarPrecos(servico, btn) {
+      const s   = window._configCache && window._configCache[servico];
+      const isFoto = s && s.precificacao === 'horas';
+      const params = { acao: 'atualizarPrecos', token: TOKEN, servico };
+
+      const desc = document.getElementById(`ep-desc-${servico}`);
+      const vb   = document.getElementById(`ep-vb-${servico}`);
+      const vhe  = document.getElementById(`ep-vhe-${servico}`);
+      const tem  = document.getElementById(`ep-tem-${servico}`);
+
+      if (desc) params.descricao        = desc.value.trim();
+      if (vb)   params.valor_base       = vb.value;
+      if (vhe)  params.valor_hora_extra = vhe.value;
+      if (tem)  params.tempo_estimado_min = tem.value;
+
+      if (isFoto) {
+        const tbody = document.getElementById(`pkgs-${servico}`);
+        const pkgs  = [];
+        if (tbody) {
+          for (const tr of tbody.querySelectorAll('tr')) {
+            const inp = tr.querySelectorAll('input');
+            const h = Number(inp[0]?.value) || 0;
+            const l = (inp[1]?.value || '').trim();
+            const v = Number(inp[2]?.value) || 0;
+            if (h > 0 && l) pkgs.push({ horas: h, label: l, valor: v });
+          }
+        }
+        if (!pkgs.length) {
+          const e = document.getElementById(`ep-err-${servico}`);
+          e.textContent = 'Adicione pelo menos um pacote.'; e.style.display = 'block';
+          setTimeout(() => e.style.display = 'none', 3500);
+          return;
+        }
+        params.precos_json = JSON.stringify(pkgs);
+      }
+
+      _setBusy(btn, true, 'Salvando...');
+      try {
+        const r = await chamarGAS(params);
+        if (!r.ok) throw new Error(r.erro);
+        const ok = document.getElementById(`ep-ok-${servico}`);
+        ok.textContent = '✔ ' + (r.mensagem || 'Salvo!'); ok.style.display = 'block';
+        setTimeout(() => ok.style.display = 'none', 4000);
+        carregarServicos(); // recarregar para refletir novos preços no subtítulo
+      } catch (e) {
+        const er = document.getElementById(`ep-err-${servico}`);
+        if (er) { er.textContent = e.message; er.style.display = 'block'; setTimeout(() => er.style.display = 'none', 4000); }
+        else alert(e.message);
+      } finally { _setBusy(btn, false); }
     }
 
     async function toggleServico(servico, ativo) {

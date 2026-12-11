@@ -61,29 +61,32 @@
         <h2 class="secao__titulo">Escolha o serviço</h2>
         <div class="servicos">
 
-          <a href="agendar.html?servico=manutencao" class="card-servico">
+          <a href="agendar.html?servico=manutencao" class="card-servico" id="card-srv-manutencao">
             <div class="card-servico__icone card-servico__icone--azul">🖥️</div>
             <div class="card-servico__info">
               <h3 class="card-servico__nome">Manutenção de Computadores</h3>
-              <p class="card-servico__desc">Notebook, desktop, lentidão, vírus, formatação — atendimento a domicílio</p>
+              <p class="card-servico__desc" id="desc-manutencao">Notebook, desktop, lentidão, vírus, formatação — atendimento a domicílio</p>
+              <p class="card-servico__desc" id="preco-manutencao" style="color:var(--cor-primaria);font-weight:600;margin-top:4px;"></p>
             </div>
             <span class="card-servico__seta">›</span>
           </a>
 
-          <a href="agendar.html?servico=fotografia" class="card-servico">
+          <a href="agendar.html?servico=fotografia" class="card-servico" id="card-srv-fotografia">
             <div class="card-servico__icone card-servico__icone--verde">📷</div>
             <div class="card-servico__info">
               <h3 class="card-servico__nome">Fotografia</h3>
-              <p class="card-servico__desc">Eventos, retratos, produto — entrega digital de alta qualidade</p>
+              <p class="card-servico__desc" id="desc-fotografia">Eventos, retratos, produto — entrega digital de alta qualidade</p>
+              <p class="card-servico__desc" id="preco-fotografia" style="color:var(--cor-primaria);font-weight:600;margin-top:4px;"></p>
             </div>
             <span class="card-servico__seta">›</span>
           </a>
 
-          <a href="agendar.html?servico=motorista" class="card-servico">
+          <a href="agendar.html?servico=motorista" class="card-servico" id="card-srv-motorista">
             <div class="card-servico__icone card-servico__icone--laranja">🚗</div>
             <div class="card-servico__info">
               <h3 class="card-servico__nome">Motorista Particular</h3>
-              <p class="card-servico__desc">Viagens, traslados e eventos — conforto e pontualidade</p>
+              <p class="card-servico__desc" id="desc-motorista">Viagens, traslados e eventos — conforto e pontualidade</p>
+              <p class="card-servico__desc" id="preco-motorista" style="color:var(--cor-primaria);font-weight:600;margin-top:4px;"></p>
             </div>
             <span class="card-servico__seta">›</span>
           </a>
@@ -156,6 +159,7 @@
     WhatsApp
   </a>
 
+  <script src="js/config.js"></script>
   <script>
     // Tema claro/escuro
     function alternarTema() {
@@ -203,6 +207,37 @@
         alert('Link copiado! É só colar e enviar.');
       }
     }
+
+    // Carrega preços e visibilidade dos serviços do backend
+    (async function carregarPrecosServicos() {
+      try {
+        const { servicos } = await chamarGAS({ acao: 'obterConfig' });
+        for (const s of servicos || []) {
+          const card   = document.getElementById('card-srv-' + s.servico);
+          const precoEl= document.getElementById('preco-' + s.servico);
+          const descEl = document.getElementById('desc-' + s.servico);
+          if (!card) continue;
+          // Oculta serviço inativo
+          const ativo = s.ativo === true || s.ativo === 'TRUE' || s.ativo === '' || s.ativo == null;
+          card.style.display = ativo ? '' : 'none';
+          // Atualiza descrição se diferente do placeholder
+          if (descEl && s.descricao && s.descricao.trim()) descEl.textContent = s.descricao.trim();
+          // Exibe preço
+          if (!precoEl) continue;
+          if (s.precificacao === 'horas' && s.precos_json) {
+            try {
+              const pkgs = JSON.parse(s.precos_json);
+              if (pkgs.length) {
+                const vals = pkgs.map(p => Number(p.valor)).filter(v => v > 0).sort((a,b) => a-b);
+                precoEl.textContent = vals.length ? `A partir de R$ ${vals[0].toFixed(0)}` : '';
+              }
+            } catch(_) {}
+          } else if (Number(s.valor_base) > 0) {
+            precoEl.textContent = `A partir de R$ ${Number(s.valor_base).toFixed(0)}`;
+          }
+        }
+      } catch(_) { /* silencioso — preços são decoração */ }
+    })();
 
     // Carrega avaliações do backend (futuro)
     // Por enquanto exibe estado vazio

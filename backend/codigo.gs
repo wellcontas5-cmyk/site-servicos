@@ -64,6 +64,7 @@ function doGet(e) {
       case 'cancelarComNotificacao':  return _ok(_adm(p, cancelarComNotificacao));
       case 'registrarPagamento':      return _ok(_adm(p, registrarPagamento));
       case 'toggleServico':           return _ok(_adm(p, toggleServico));
+      case 'atualizarPrecos':         return _ok(_adm(p, atualizarPrecos));
       case 'bloquearDatas':           return _ok(_adm(p, bloquearDatas));
       case 'listarBloqueios':         return _ok(_adm(p, listarBloqueios));
       case 'removerBloqueio':         return _ok(_adm(p, removerBloqueio));
@@ -293,6 +294,24 @@ function toggleServico(p) {
   if (!linha) throw new Error('Serviço não encontrado.');
   _setarCelula(aba, linha, 'ativo', ativo);
   return { servico: p.servico, ativo };
+}
+
+// ─── Atualizar preços / descrição de um serviço (admin) ──────
+function atualizarPrecos(p) {
+  if (!p.servico) throw new Error('servico obrigatorio');
+  const aba = _aba('config');
+  const { linha } = _encontrarLinha(aba, 'servico', p.servico);
+  if (!linha) throw new Error('Serviço não encontrado: ' + p.servico);
+  const numericos = ['valor_base','valor_hora_extra','tempo_estimado_min'];
+  for (const campo of numericos) {
+    if (p[campo] !== undefined && p[campo] !== '') _setarCelula(aba, linha, campo, Number(p[campo])||0);
+  }
+  if (p.descricao !== undefined) _setarCelula(aba, linha, 'descricao', p.descricao.trim());
+  if (p.precos_json !== undefined) {
+    if (p.precos_json) { try { JSON.parse(p.precos_json); } catch(_) { throw new Error('precos_json invalido.'); } }
+    _setarCelula(aba, linha, 'precos_json', p.precos_json);
+  }
+  return { mensagem: 'Preços atualizados com sucesso.' };
 }
 
 // ─── Bloqueio de datas (admin) ───────────────────────────────
