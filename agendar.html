@@ -241,9 +241,9 @@
     <div class="tela-conf__emoji">🎉</div>
     <div class="tela-conf__titulo">Agendamento confirmado!</div>
     <div class="tela-conf__desc" id="conf-desc"></div>
-    <a id="conf-wpp" href="#" class="btn btn--primario"
+    <a id="conf-wpp" href="#" class="btn btn--primario" target="_blank"
        style="display:inline-flex;gap:8px;text-decoration:none;margin-bottom:12px;">
-      💬 Avisar Wellington pelo WhatsApp
+      💬 Abrir WhatsApp
     </a><br>
     <a href="index.html" class="btn btn--secundario"
        style="display:inline-flex;text-decoration:none;">← Voltar ao início</a>
@@ -554,10 +554,14 @@
           (obs?`📝 ${obs}\n`:'')+
           `👤 ${nome} · ${wpp}`
         );
-        document.getElementById('conf-wpp').href = `https://wa.me/${CONFIG.WHATSAPP}?text=${msgWpp}`;
+        const wppUrl = `https://wa.me/${CONFIG.WHATSAPP}?text=${msgWpp}`;
+        document.getElementById('conf-wpp').href = wppUrl;
 
         document.getElementById('main-form').style.display = 'none';
         document.getElementById('tela-conf').style.display = '';
+
+        // Abre o WhatsApp automaticamente após a confirmação aparecer
+        setTimeout(() => window.open(wppUrl, '_blank'), 800);
       } catch(err) {
         _erroForm(err.message||'Não foi possível agendar. Tente novamente ou entre em contato pelo WhatsApp.');
         btn.disabled = false; btn.textContent = 'Confirmar agendamento';
