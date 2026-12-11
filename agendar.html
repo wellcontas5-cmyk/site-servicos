@@ -460,9 +460,13 @@
       document.getElementById('campo-hora').value = hora;
 
       // Calcula horário de fim
-      const tempoEst = cfgServico
-        ? (Number(cfgServico.media_minutos)>0 ? Number(cfgServico.media_minutos) : Number(cfgServico.tempo_estimado_min))
-        : (pacSel ? pacSel.horas*60 : 60);
+      // Pacote de fotografia selecionado → usa as horas do pacote (prioridade máxima)
+      // Senão, usa a média histórica do config; se zero, usa o estimado fixo
+      const tempoEst = pacSel
+        ? pacSel.horas * 60
+        : cfgServico
+          ? (Number(cfgServico.media_minutos)>0 ? Number(cfgServico.media_minutos) : Number(cfgServico.tempo_estimado_min))
+          : 60;
       const [h,m] = hora.split(':').map(Number);
       const fimTot = h*60+m+tempoEst;
       const horFim = `${String(Math.floor(fimTot/60)).padStart(2,'0')}:${String(fimTot%60).padStart(2,'0')}`;
