@@ -6,6 +6,17 @@
 const VERSAO      = '1.5.0';
 const SHEET_ID    = '1HjC9UZL-PX5uQK4j2Lje8hXcptrJ7lvHWutqocjaXo0';
 const ADMIN_TOKEN = 'TROQUE_ESTA_SENHA'; // ← usado só se não houver senha salva na planilha
+const _SALT = 'wsite_' + SHEET_ID.slice(-6); // salt fixo — evita rainbow table na planilha
+
+// SHA-256 com salt → hex 64 chars (nunca reversível)
+function _hash(str) {
+  const bytes = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    _SALT + String(str),
+    Utilities.Charset.UTF_8
+  );
+  return bytes.map(b => ('0' + (b & 0xFF).toString(16)).slice(-2)).join('');
+}
 const SITE_URL    = 'https://wellcontas5-cmyk.github.io/site-servicos';
 
 const HEADERS = {
@@ -79,12 +90,27 @@ function doGet(e) {
   } catch (err) { return _erro(err.message); }
 }
 
-// Token pode estar na planilha (para troca sem redeploy) ou no fallback constante
+// Senha pode estar em texto puro (recém criada pelo usuário na planilha)
+// ou em hash SHA-256 (após primeiro login ou mudarSenha).
+// Na primeira vez que o texto puro bate, converte para hash automaticamente.
 function _verificarToken(token) {
   if (!token) return false;
-  const { dados } = _encontrarLinha(_aba('config'), 'servico', '_admin_config');
-  if (dados && dados.descricao) return String(dados.descricao) === String(token);
-  return String(token) === String(ADMIN_TOKEN);
+  const tokenStr = String(token);
+  const aba = _aba('config');
+  const { linha, dados } = _encontrarLinha(aba, 'servico', '_admin_config');
+  if (dados && dados.descricao) {
+    const stored = String(dados.descricao);
+    // Valor já é hash (64 hex chars)
+    if (/^[0-9a-f]{64}$/.test(stored)) return _hash(tokenStr) === stored;
+    // Valor ainda é texto puro — compara e converte para hash na hora
+    if (stored === tokenStr) {
+      if (linha) _setarCelula(aba, linha, 'descricao', _hash(tokenStr));
+      return true;
+    }
+    return false;
+  }
+  // Fallback para a constante no código (sem row na planilha)
+  return tokenStr === String(ADMIN_TOKEN);
 }
 
 function _adm(p, fn) {
@@ -138,10 +164,11 @@ function mudarSenha(p) {
   if (!p.senha_nova || p.senha_nova.trim().length < 6) throw new Error('Nova senha: mínimo 6 caracteres.');
   const aba = _aba('config');
   const { linha } = _encontrarLinha(aba, 'servico', '_admin_config');
+  const novaHash = _hash(p.senha_nova.trim());
   if (linha) {
-    _setarCelula(aba, linha, 'descricao', p.senha_nova.trim());
+    _setarCelula(aba, linha, 'descricao', novaHash);
   } else {
-    aba.appendRow(['_admin_config','Admin Config', p.senha_nova.trim(), 0,0,0,0,0, false,'','','']);
+    aba.appendRow(['_admin_config','Admin Config', novaHash, 0,0,0,0,0, false,'','','']);
   }
   return { mensagem: 'Senha alterada com sucesso.' };
 }
