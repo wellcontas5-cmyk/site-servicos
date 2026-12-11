@@ -23,7 +23,79 @@
 
   --fonte:      'Segoe UI', system-ui, -apple-system, sans-serif;
   --tam-base:   16px;
+
+  --cor-icone-azul:   #EBF2FB;
+  --cor-icone-verde:  #EBF7F0;
+  --cor-icone-laranja:#FEF0E6;
 }
+
+/* ---------- Modo escuro — padrão da família de apps ----------
+   Fundo: #10161C  |  Card: #1E2B38  (mesmas cores dos apps Flutter)
+   Dois blocos separados (seletor de atributo NÃO pode ser listado junto
+   com @media — são tipos de regra diferentes em CSS):
+   · @media: aplica quando o sistema está em dark e o usuário não forçou claro
+   · [data-tema="escuro"]: preferência salva pelo toggle — sempre vence
+   ---------------------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --cor-primaria:    #4A90C4;
+    --cor-acento:      #E8600A;
+    --cor-acento-hover:#C95208;
+    --cor-fundo:       #10161C;
+    --cor-card:        #1E2B38;
+    --cor-texto:       #FFFFFF;
+    --cor-texto-suave: rgba(255,255,255,0.65);
+    --cor-borda:       #2A3A4A;
+    --cor-sucesso:     #2ECC71;
+    --cor-erro:        #E74C3C;
+    --sombra:          0 2px 12px rgba(0,0,0,0.30);
+    --sombra-card:     0 4px 20px rgba(0,0,0,0.40);
+    --cor-icone-azul:  rgba(74,144,196,0.20);
+    --cor-icone-verde: rgba(46,204,113,0.15);
+    --cor-icone-laranja:rgba(232,96,10,0.20);
+  }
+}
+
+[data-tema="escuro"] {
+  --cor-primaria:    #4A90C4;
+  --cor-acento:      #E8600A;
+  --cor-acento-hover:#C95208;
+  --cor-fundo:       #10161C;
+  --cor-card:        #1E2B38;
+  --cor-texto:       #FFFFFF;
+  --cor-texto-suave: rgba(255,255,255,0.65);
+  --cor-borda:       #2A3A4A;
+  --cor-sucesso:     #2ECC71;
+  --cor-erro:        #E74C3C;
+  --sombra:          0 2px 12px rgba(0,0,0,0.30);
+  --sombra-card:     0 4px 20px rgba(0,0,0,0.40);
+  --cor-icone-azul:  rgba(74,144,196,0.20);
+  --cor-icone-verde: rgba(46,204,113,0.15);
+  --cor-icone-laranja:rgba(232,96,10,0.20);
+}
+
+/* Transição suave ao trocar tema */
+body, .card, .card-servico, .avaliacoes-resumo, .hero, .rodape,
+.campo input, .campo select, .campo textarea {
+  transition: background-color 0.25s, color 0.25s, border-color 0.25s;
+}
+
+/* Botão de alternar tema */
+.btn-tema {
+  background: none;
+  border: 1.5px solid rgba(255,255,255,0.35);
+  color: #fff;
+  border-radius: 50px;
+  padding: 6px 14px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.2s;
+}
+.btn-tema:hover { background: rgba(255,255,255,0.15); }
 
 /* ---------- Reset e base ---------- */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -166,9 +238,9 @@ a:hover { text-decoration: underline; }
   flex-shrink: 0;
 }
 
-.card-servico__icone--azul   { background: #EBF2FB; }
-.card-servico__icone--verde  { background: #EBF7F0; }
-.card-servico__icone--laranja{ background: #FEF0E6; }
+.card-servico__icone--azul   { background: var(--cor-icone-azul); }
+.card-servico__icone--verde  { background: var(--cor-icone-verde); }
+.card-servico__icone--laranja{ background: var(--cor-icone-laranja); }
 
 .card-servico__info { flex: 1; }
 
@@ -181,6 +253,13 @@ a:hover { text-decoration: underline; }
 .card-servico__desc {
   font-size: 0.85rem;
   color: var(--cor-texto-suave);
+}
+
+/* Badge com cor de destaque — adapta ao tema */
+.badge--info {
+  background: var(--cor-icone-azul);
+  color: var(--cor-primaria);
+  border-color: var(--cor-borda);
 }
 
 .card-servico__seta {
@@ -348,8 +427,8 @@ a:hover { text-decoration: underline; }
   font-size: 1rem;         /* 16px — evita zoom automático no iOS */
   font-family: var(--fonte);
   color: var(--cor-texto);
-  background: #fff;
-  transition: border-color 0.2s;
+  background: var(--cor-card);
+  transition: border-color 0.2s, background-color 0.25s;
   appearance: none;
   -webkit-appearance: none;
 }
@@ -405,9 +484,9 @@ a:hover { text-decoration: underline; }
   margin-bottom: 16px;
 }
 
-.msg--erro   { background: #FDECEA; color: var(--cor-erro);    border-left: 4px solid var(--cor-erro); }
-.msg--sucesso{ background: #E8F5EE; color: var(--cor-sucesso); border-left: 4px solid var(--cor-sucesso); }
-.msg--info   { background: #EBF2FB; color: var(--cor-primaria);border-left: 4px solid var(--cor-primaria); }
+.msg--erro   { background: rgba(192,57,43,0.10);  color: var(--cor-erro);    border-left: 4px solid var(--cor-erro); }
+.msg--sucesso{ background: rgba(26,122,74,0.10);  color: var(--cor-sucesso); border-left: 4px solid var(--cor-sucesso); }
+.msg--info   { background: rgba(26,58,92,0.10);   color: var(--cor-primaria);border-left: 4px solid var(--cor-primaria); }
 
 /* ---------- Utilitários ---------- */
 .oculto       { display: none !important; }

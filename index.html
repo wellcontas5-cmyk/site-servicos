@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-tema="">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +7,15 @@
   <title>Wellington — Serviços</title>
   <link rel="icon" type="image/svg+xml" href="img/logo.svg">
   <link rel="stylesheet" href="css/estilo.css">
+  <!-- Aplica tema antes do render para evitar flash de cor errada -->
+  <script>
+    (function() {
+      const salvo = localStorage.getItem('ws_tema');
+      const sistemaDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const tema = salvo || (sistemaDark ? 'escuro' : 'claro');
+      document.documentElement.setAttribute('data-tema', tema);
+    })();
+  </script>
 </head>
 <body>
 
@@ -21,6 +30,12 @@
       <span class="badge">📍 Atendimento a domicílio</span>
       <span class="badge">📅 Agendamento online</span>
       <span class="badge">✅ Sem taxa de visita</span>
+    </div>
+    <div style="margin-top: 16px;">
+      <button class="btn-tema" id="btn-tema" onclick="alternarTema()" aria-label="Alternar modo claro/escuro">
+        <span id="icone-tema">🌙</span>
+        <span id="label-tema">Modo escuro</span>
+      </button>
     </div>
   </header>
 
@@ -101,9 +116,9 @@
             e comunicação direta — sem burocracia.
           </p>
           <div style="margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap;">
-            <span class="badge" style="background: #EBF2FB; color: var(--cor-primaria); border-color: var(--cor-borda);">🕐 Seg–Sex, 8h–18h</span>
-            <span class="badge" style="background: #EBF2FB; color: var(--cor-primaria); border-color: var(--cor-borda);">📍 Atendimento a domicílio</span>
-            <span class="badge" style="background: #EBF2FB; color: var(--cor-primaria); border-color: var(--cor-borda);">💳 PIX e dinheiro</span>
+            <span class="badge badge--info">🕐 Seg–Sex, 8h–18h</span>
+            <span class="badge badge--info">📍 Atendimento a domicílio</span>
+            <span class="badge badge--info">💳 PIX e dinheiro</span>
           </div>
         </div>
       </div>
@@ -142,6 +157,25 @@
   </a>
 
   <script>
+    // Tema claro/escuro
+    function alternarTema() {
+      const html  = document.documentElement;
+      const atual = html.getAttribute('data-tema');
+      const novo  = atual === 'escuro' ? 'claro' : 'escuro';
+      html.setAttribute('data-tema', novo);
+      localStorage.setItem('ws_tema', novo);
+      atualizarBtnTema(novo);
+    }
+
+    function atualizarBtnTema(tema) {
+      const escuro = tema === 'escuro';
+      document.getElementById('icone-tema').textContent = escuro ? '☀️' : '🌙';
+      document.getElementById('label-tema').textContent = escuro ? 'Modo claro' : 'Modo escuro';
+    }
+
+    // Inicializa rótulo do botão conforme tema atual
+    atualizarBtnTema(document.documentElement.getAttribute('data-tema') || 'claro');
+
     // Número do WhatsApp — alterar aqui e em todos os links acima
     const WHATSAPP = '55XXXXXXXXXXX';
     const EMAIL    = 'SEUEMAIL@gmail.com';
