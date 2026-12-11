@@ -316,6 +316,24 @@
     .ag-tempo { font-size: 0.82rem; color: var(--cor-texto-suave); margin-top: 4px; }
     .ag-tempo strong { color: var(--cor-acento); }
 
+    /* Spinner inline */
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    .spinner--dark {
+      border-color: rgba(0,0,0,0.15);
+      border-top-color: var(--cor-primaria);
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+
     /* Botão cabeçalho admin */
     .btn-hdr {
       background: rgba(255,255,255,.18);
@@ -346,7 +364,7 @@
         <input type="password" id="campo-token" placeholder="••••••••" autocomplete="current-password">
       </div>
       <div class="msg msg--erro" id="login-erro">Senha incorreta.</div>
-      <button class="btn btn--primario" style="width:100%;" onclick="fazerLogin()">Entrar</button>
+      <button class="btn btn--primario" style="width:100%;" id="btn-login" onclick="fazerLogin(this)">Entrar</button>
     </div>
   </div>
 
@@ -368,6 +386,7 @@
       <button class="nav-btn ativo" onclick="irPara('agendamentos', this)">📅 Agendamentos</button>
       <button class="nav-btn" onclick="irPara('servicos', this)">🛠️ Serviços</button>
       <button class="nav-btn" onclick="irPara('bloqueios', this)">🚫 Bloqueios</button>
+      <button class="nav-btn" onclick="irPara('ferramentas', this)">🔧 Ferramentas</button>
       <button class="nav-btn" onclick="irPara('configuracoes', this)">⚙️ Config</button>
     </nav>
 
@@ -380,7 +399,7 @@
         <input type="date" id="filtro-data" style="flex:1; padding:10px 12px; border:1.5px solid
           var(--cor-borda); border-radius:var(--raio); font-size:.9rem; background:var(--cor-card);
           color:var(--cor-texto);">
-        <button class="btn btn--secundario" onclick="buscarHoje()"
+        <button class="btn btn--secundario" id="btn-hoje" onclick="buscarHoje(this)"
           style="padding:10px 14px; white-space:nowrap;">Hoje</button>
       </div>
 
@@ -406,7 +425,7 @@
           <option value="fotografia">📷 Fotografia</option>
           <option value="motorista">🚗 Motorista</option>
         </select>
-        <button class="btn btn--primario" onclick="buscarPorFiltros()"
+        <button class="btn btn--primario" id="btn-buscar" onclick="buscarPorFiltros(this)"
           style="padding:10px 16px; white-space:nowrap;">Buscar</button>
       </div>
 
@@ -453,7 +472,7 @@
         </div>
         <div class="msg msg--ok"   id="bl-msg-ok"></div>
         <div class="msg msg--erro" id="bl-msg-erro"></div>
-        <button class="btn btn--primario" style="width:100%;" onclick="adicionarBloqueio()">
+        <button class="btn btn--primario" style="width:100%;" id="btn-bl-add" onclick="adicionarBloqueio(this)">
           🚫 Bloquear período
         </button>
       </div>
@@ -462,6 +481,60 @@
       <div class="card" style="padding:16px;" id="lista-bloqueios">
         <div class="vazio">Nenhum bloqueio cadastrado.</div>
       </div>
+    </section>
+
+    <!-- ── ABA: FERRAMENTAS ──────────────────────────────── -->
+    <section class="secao-admin" id="sec-ferramentas">
+      <div class="titulo-secao">🔧 Ferramentas de manutenção</div>
+
+      <!-- Link para a página pública de download -->
+      <div style="margin-bottom:14px;">
+        <a href="ferramentas.html" target="_blank" class="btn-site-link">
+          <span style="font-size:1.2rem;">📥</span>
+          <div>
+            <div>Abrir página de download</div>
+            <div style="font-size:.8rem; font-weight:400; color:var(--cor-texto-suave);">Use esta URL no computador do cliente</div>
+          </div>
+        </a>
+      </div>
+
+      <!-- Formulário para adicionar ferramenta -->
+      <div class="card">
+        <div style="font-size:.9rem; font-weight:700; margin-bottom:12px;">➕ Adicionar ferramenta</div>
+        <div class="form-grupo">
+          <label>Nome</label>
+          <input type="text" id="ft-nome" placeholder="ex: CCleaner, Malwarebytes...">
+        </div>
+        <div class="form-grupo">
+          <label>Descrição <span style="font-weight:400;text-transform:none">(opcional)</span></label>
+          <input type="text" id="ft-desc" placeholder="ex: Limpeza de arquivos temporários">
+        </div>
+        <div class="form-grupo">
+          <label>Categoria</label>
+          <select id="ft-cat">
+            <option value="Diagnóstico">Diagnóstico</option>
+            <option value="Limpeza / Segurança">Limpeza / Segurança</option>
+            <option value="Drivers">Drivers</option>
+            <option value="Redes">Redes</option>
+            <option value="Utilitários">Utilitários</option>
+            <option value="Minha ferramenta">Minha ferramenta</option>
+            <option value="Outros">Outros</option>
+          </select>
+        </div>
+        <div class="form-grupo">
+          <label>Link do Google Drive <span style="font-weight:400;text-transform:none">(compartilhado)</span></label>
+          <input type="url" id="ft-link" placeholder="https://drive.google.com/file/d/...">
+        </div>
+        <div class="msg msg--ok"   id="ft-msg-ok"></div>
+        <div class="msg msg--erro" id="ft-msg-erro"></div>
+        <button class="btn btn--primario" style="width:100%;" id="btn-ft-add" onclick="adicionarFerramenta(this)">
+          Adicionar ferramenta
+        </button>
+      </div>
+
+      <!-- Lista de ferramentas -->
+      <div class="titulo-secao" style="margin-top:24px;">Ferramentas cadastradas</div>
+      <div id="lista-ferramentas"><div class="vazio">Carregando...</div></div>
     </section>
 
     <!-- ── ABA: CONFIGURAÇÕES ─────────────────────────────── -->
@@ -492,6 +565,10 @@
         <h3>🔑 Trocar senha de acesso</h3>
         <div class="card">
           <div class="form-grupo">
+            <label>Senha atual</label>
+            <input type="password" id="cfg-senha-atual" placeholder="Sua senha atual" autocomplete="current-password">
+          </div>
+          <div class="form-grupo">
             <label>Nova senha</label>
             <input type="password" id="cfg-senha-nova" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
           </div>
@@ -501,7 +578,7 @@
           </div>
           <div class="msg msg--ok"   id="cfg-msg-ok"></div>
           <div class="msg msg--erro" id="cfg-msg-erro"></div>
-          <button class="btn btn--primario" style="width:100%;" onclick="mudarSenha()">
+          <button class="btn btn--primario" style="width:100%;" id="btn-cfg-salvar" onclick="mudarSenha(this)">
             Salvar nova senha
           </button>
           <p style="font-size:.82rem; color:var(--cor-texto-suave); margin:10px 0 0;">
@@ -551,8 +628,8 @@
 
       <div class="modal-acoes">
         <button class="btn-modal-sec" onclick="fecharModal()">Voltar</button>
-        <button class="btn-modal-pri" onclick="confirmarCancelar(false)">Cancelar (sem e-mail)</button>
-        <button class="btn-modal-danger" id="btn-modal-com-email" onclick="confirmarCancelar(true)">Cancelar + notificar</button>
+        <button class="btn-modal-pri" onclick="confirmarCancelar(false, this)">Cancelar (sem e-mail)</button>
+        <button class="btn-modal-danger" id="btn-modal-com-email" onclick="confirmarCancelar(true, this)">Cancelar + notificar</button>
       </div>
     </div>
   </div>
@@ -566,14 +643,29 @@
     const ICONES = { manutencao:'🖥️', fotografia:'📷', motorista:'🚗' };
     const NOMES  = { manutencao:'Manutenção', fotografia:'Fotografia', motorista:'Motorista' };
 
+    // ── Spinner utility ─────────────────────────────────────
+    function _setBusy(btn, loading, label) {
+      if (!btn) return;
+      if (loading) {
+        btn._origLabel = btn.innerHTML;
+        btn.disabled = true;
+        const dark = !btn.classList.contains('btn--primario') && !btn.classList.contains('btn-modal-danger') && !btn.classList.contains('btn-modal-pri');
+        btn.innerHTML = `<span class="spinner${dark?' spinner--dark':''}"></span>${label || 'Aguarde...'}`;
+      } else {
+        btn.disabled = false;
+        if (btn._origLabel !== undefined) btn.innerHTML = btn._origLabel;
+      }
+    }
+
     // ── Login ───────────────────────────────────────────────
     document.getElementById('campo-token').addEventListener('keydown', e => {
-      if (e.key === 'Enter') fazerLogin();
+      if (e.key === 'Enter') fazerLogin(document.getElementById('btn-login'));
     });
 
-    async function fazerLogin() {
+    async function fazerLogin(btn) {
       const token = document.getElementById('campo-token').value.trim();
       if (!token) return;
+      _setBusy(btn, true, 'Entrando...');
       try {
         const r = await chamarGAS({ acao: 'buscarAgendamentos', token, data: _hoje() });
         if (r.ok === false) throw new Error(r.erro);
@@ -583,6 +675,7 @@
         document.getElementById('app-admin').style.display   = '';
         carregarTudo();
       } catch (_) {
+        _setBusy(btn, false);
         const el = document.getElementById('login-erro');
         el.style.display = 'block';
         setTimeout(() => el.style.display = 'none', 3000);
@@ -616,6 +709,7 @@
       btn.classList.add('ativo');
       if (sec === 'servicos')      carregarServicos();
       if (sec === 'bloqueios')     carregarBloqueios();
+      if (sec === 'ferramentas')   carregarFerramentas();
     }
 
     function carregarTudo() {
@@ -623,14 +717,14 @@
     }
 
     // ── Agendamentos ─────────────────────────────────────────
-    function buscarHoje() {
+    function buscarHoje(btn) {
       document.getElementById('filtro-data').value = _hoje();
       document.getElementById('filtro-mes').value  = '';
       document.getElementById('filtro-ano').value  = '';
-      carregarAgendamentos({ data: _hoje() });
+      carregarAgendamentos({ data: _hoje() }, btn);
     }
 
-    function buscarPorFiltros() {
+    function buscarPorFiltros(btn) {
       const mes     = document.getElementById('filtro-mes').value;
       const ano     = document.getElementById('filtro-ano').value;
       const servico = document.getElementById('filtro-servico').value;
@@ -645,18 +739,21 @@
         params.data = data;
       }
       if (servico) params.servico = servico;
-      carregarAgendamentos(params);
+      carregarAgendamentos(params, btn);
     }
 
-    async function carregarAgendamentos(params) {
+    async function carregarAgendamentos(params, btn) {
       const lista = document.getElementById('lista-agendamentos');
       lista.innerHTML = '<div class="vazio">Carregando...</div>';
+      _setBusy(btn, true, 'Buscando...');
       try {
         const r = await chamarGAS({ acao: 'buscarAgendamentos', token: TOKEN, ...params });
         todosAg = r.agendamentos || [];
         renderizarAgendamentos();
       } catch (_) {
         lista.innerHTML = '<div class="vazio" style="color:var(--cor-erro)">Erro ao carregar.</div>';
+      } finally {
+        _setBusy(btn, false);
       }
     }
 
@@ -715,7 +812,7 @@
               placeholder="Notas admin (opcional)..."
               oninput="document.getElementById('pag-salvo-${a.id}').style.display='none'">${_esc(a.notas_admin||'')}</textarea>
             <div style="display:flex; gap:8px; align-items:center; margin-top:8px;">
-              <button onclick="salvarPagamento('${a.id}')" style="padding:7px 14px; border-radius:8px;
+              <button onclick="salvarPagamento('${a.id}', this)" style="padding:7px 14px; border-radius:8px;
                 border:1.5px solid var(--cor-primaria); color:var(--cor-primaria); background:transparent;
                 font-size:.82rem; font-weight:600; cursor:pointer;">💾 Salvar</button>
               <span class="ag-pagamento__salvo" id="pag-salvo-${a.id}" style="display:${jaSalvo?'inline':'none'}">
@@ -759,39 +856,42 @@
         <div class="ag-card__acoes">
           <a class="btn-wa" href="https://wa.me/${a.cliente_whatsapp}?text=${msgWpp}" target="_blank">💬 Lembrar</a>
           ${a.status === 'agendado' || a.status === 'confirmado'
-            ? `<button class="btn-ini" onclick="iniciar('${a.id}')">▶ Iniciar</button>` : ''}
+            ? `<button class="btn-ini" onclick="iniciar('${a.id}', this)">▶ Iniciar</button>` : ''}
           ${a.status === 'em_andamento'
-            ? `<button class="btn-fim" onclick="finalizar('${a.id}')">■ Finalizar</button>` : ''}
+            ? `<button class="btn-fim" onclick="finalizar('${a.id}', this)">■ Finalizar</button>` : ''}
           ${a.status !== 'concluido' && a.status !== 'cancelado'
             ? `<button class="btn-canc" onclick="abrirCancelModal('${a.id}','${_esc(a.cliente_email||'')}')">✕ Cancelar</button>` : ''}
         </div>
       </div>`;
     }
 
-    async function iniciar(id) {
+    async function iniciar(id, btn) {
       if (!confirm('Iniciar atendimento agora?')) return;
+      _setBusy(btn, true, 'Iniciando...');
       try {
         const r = await chamarGAS({ acao: 'iniciarServico', token: TOKEN, id });
         if (!r.ok) throw new Error(r.erro);
         _msgOk('ag', `Iniciado! Tempo estimado: ${r.tempo_estimado_min} min.`);
         buscarPorFiltros();
-      } catch (e) { alert(e.message); }
+      } catch (e) { _setBusy(btn, false); alert(e.message); }
     }
 
-    async function finalizar(id) {
+    async function finalizar(id, btn) {
       if (!confirm('Finalizar atendimento?')) return;
+      _setBusy(btn, true, 'Finalizando...');
       try {
         const r = await chamarGAS({ acao: 'finalizarServico', token: TOKEN, id });
         if (!r.ok) throw new Error(r.erro);
         _msgOk('ag', `Concluído em ${_minParaHM(r.duracao_minutos)}. Total: R$ ${Number(r.valor_final).toFixed(2)}.${r.cobrou_extra?' ⚠️ Cobrou hora extra.':''}`);
         buscarPorFiltros();
-      } catch (e) { alert(e.message); }
+      } catch (e) { _setBusy(btn, false); alert(e.message); }
     }
 
-    async function salvarPagamento(id) {
+    async function salvarPagamento(id, btn) {
       const forma = document.getElementById('pag-forma-'+id).value;
       const valor = document.getElementById('pag-valor-'+id).value;
       const notas = document.getElementById('pag-notas-'+id).value;
+      _setBusy(btn, true, 'Salvando...');
       try {
         const r = await chamarGAS({ acao: 'registrarPagamento', token: TOKEN, id,
           forma_pagamento: forma, valor_pago: valor, notas_admin: notas });
@@ -800,6 +900,7 @@
         el.textContent = `✔ Salvo: ${forma||'—'} ${valor ? '· R$ '+Number(valor).toFixed(2) : ''}`;
         el.style.display = 'inline';
       } catch (e) { alert('Erro ao salvar: ' + e.message); }
+      finally { _setBusy(btn, false); }
     }
 
     // ── Modal de cancelamento ─────────────────────────────────
@@ -824,7 +925,7 @@
       document.getElementById('motivo-custom-grupo').style.display = sel === 'outro' ? '' : 'none';
     }
 
-    async function confirmarCancelar(comNotificacao) {
+    async function confirmarCancelar(comNotificacao, btn) {
       const id      = document.getElementById('modal-cancel-id').value;
       const selVal  = document.getElementById('modal-motivo-sel').value;
       const motivo  = selVal === 'outro'
@@ -832,7 +933,13 @@
         : selVal;
       const desconto = document.getElementById('modal-desconto').value;
 
-      fecharModal();
+      _setBusy(btn, true, comNotificacao ? 'Enviando...' : 'Cancelando...');
+      // Desabilitar o outro botão do modal também
+      const outroBtn = comNotificacao
+        ? document.querySelector('#modal-cancelar .btn-modal-pri')
+        : document.getElementById('btn-modal-com-email');
+      if (outroBtn) outroBtn.disabled = true;
+
       try {
         let r;
         if (comNotificacao) {
@@ -841,12 +948,17 @@
           r = await chamarGAS({ acao: 'cancelarServico', token: TOKEN, id });
         }
         if (!r.ok) throw new Error(r.erro);
+        fecharModal();
         let msg = 'Agendamento cancelado.';
         if (comNotificacao && r.notificado) msg += ' E-mail enviado ao cliente.';
         if (r.codigo_desconto) msg += ` Cupom: ${r.codigo_desconto}`;
         _msgOk('ag', msg);
         buscarPorFiltros();
-      } catch (e) { alert(e.message); }
+      } catch (e) {
+        _setBusy(btn, false);
+        if (outroBtn) outroBtn.disabled = false;
+        alert(e.message);
+      }
     }
 
     // ── Serviços ─────────────────────────────────────────────
@@ -901,19 +1013,20 @@
               </div>
               ${b.motivo ? `<div class="bloqueio-motivo">${_esc(b.motivo)}</div>` : ''}
             </div>
-            <button class="btn-remover" onclick="removerBloqueio('${b.id}')">Remover</button>
+            <button class="btn-remover" onclick="removerBloqueio('${b.id}', this)">Remover</button>
           </div>`).join('') : '<div class="vazio">Nenhum bloqueio cadastrado.</div>';
       } catch (_) {
         lista.innerHTML = '<div class="vazio" style="color:var(--cor-erro)">Erro ao carregar.</div>';
       }
     }
 
-    async function adicionarBloqueio() {
+    async function adicionarBloqueio(btn) {
       const inicio = document.getElementById('bl-inicio').value;
       const fim    = document.getElementById('bl-fim').value;
       const motivo = document.getElementById('bl-motivo').value.trim();
       if (!inicio || !fim) return _msgErroBl('Preencha as datas de início e fim.');
       if (inicio > fim)    return _msgErroBl('A data de início deve ser anterior ao fim.');
+      _setBusy(btn, true, 'Bloqueando...');
       try {
         const r = await chamarGAS({ acao: 'bloquearDatas', token: TOKEN, data_inicio: inicio, data_fim: fim, motivo });
         if (!r.ok) throw new Error(r.erro);
@@ -923,33 +1036,122 @@
         _msgOkBl('Período bloqueado com sucesso!');
         carregarBloqueios();
       } catch (e) { _msgErroBl(e.message); }
+      finally { _setBusy(btn, false); }
     }
 
-    async function removerBloqueio(id) {
+    async function removerBloqueio(id, btn) {
       if (!confirm('Remover este bloqueio?')) return;
+      _setBusy(btn, true, 'Removendo...');
       try {
         const r = await chamarGAS({ acao: 'removerBloqueio', token: TOKEN, id });
         if (!r.ok) throw new Error(r.erro);
         carregarBloqueios();
-      } catch (e) { alert(e.message); }
+      } catch (e) { _setBusy(btn, false); alert(e.message); }
     }
 
     // ── Configurações ────────────────────────────────────────
-    async function mudarSenha() {
+    async function mudarSenha(btn) {
+      const atual = document.getElementById('cfg-senha-atual').value;
       const nova  = document.getElementById('cfg-senha-nova').value;
       const conf  = document.getElementById('cfg-senha-conf').value;
+      if (!atual)      return _msgCfgErro('Digite a senha atual.');
       if (!nova)       return _msgCfgErro('Digite a nova senha.');
       if (nova !== conf) return _msgCfgErro('As senhas não conferem.');
-      if (nova.length < 6) return _msgCfgErro('Senha deve ter pelo menos 6 caracteres.');
+      if (nova.length < 6) return _msgCfgErro('Nova senha deve ter pelo menos 6 caracteres.');
+      _setBusy(btn, true, 'Salvando...');
       try {
-        const r = await chamarGAS({ acao: 'mudarSenha', token: TOKEN, senha_nova: nova });
+        const r = await chamarGAS({ acao: 'mudarSenha', senha_atual: atual, senha_nova: nova });
         if (!r.ok) throw new Error(r.erro);
         TOKEN = nova;
         sessionStorage.setItem('admin_token', nova);
-        document.getElementById('cfg-senha-nova').value = '';
-        document.getElementById('cfg-senha-conf').value = '';
-        _msgCfgOk('Senha alterada! Use a nova senha no próximo login.');
+        document.getElementById('cfg-senha-atual').value = '';
+        document.getElementById('cfg-senha-nova').value  = '';
+        document.getElementById('cfg-senha-conf').value  = '';
+        _msgCfgOk('Senha alterada! Próximo login use a nova senha.');
       } catch (e) { _msgCfgErro(e.message); }
+      finally { _setBusy(btn, false); }
+    }
+
+    // ── Ferramentas ──────────────────────────────────────────
+    async function carregarFerramentas() {
+      const lista = document.getElementById('lista-ferramentas');
+      lista.innerHTML = '<div class="vazio">Carregando...</div>';
+      try {
+        const r = await chamarGAS({ acao: 'listarFerramentas' });
+        const fts = r.ferramentas || [];
+        if (!fts.length) { lista.innerHTML = '<div class="vazio">Nenhuma ferramenta cadastrada.</div>'; return; }
+        lista.innerHTML = fts.map(f => {
+          const ativo = f.ativo === true || f.ativo === 'TRUE';
+          return `<div class="card" style="margin-bottom:10px; padding:12px 14px;">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+              <div style="flex:1;">
+                <div style="font-weight:700;">${_esc(f.nome)}</div>
+                <div style="font-size:.82rem; color:var(--cor-texto-suave);">${_esc(f.categoria||'')} ${f.descricao ? '· '+_esc(f.descricao) : ''}</div>
+                <a href="${_esc(f.link_drive)}" target="_blank" style="font-size:.82rem; color:var(--cor-primaria); word-break:break-all;">🔗 ${_esc(f.link_drive.replace('https://',''))}</a>
+              </div>
+              <div style="display:flex; gap:6px; flex-shrink:0;">
+                <label class="switch" title="${ativo?'Desativar':'Ativar'}">
+                  <input type="checkbox" ${ativo?'checked':''} onchange="toggleFerramenta('${f.id}', this.checked, this)">
+                  <span class="slider"></span>
+                </label>
+                <button class="btn-remover" onclick="removerFerramenta('${f.id}', this)">✕</button>
+              </div>
+            </div>
+          </div>`;
+        }).join('');
+      } catch (_) {
+        lista.innerHTML = '<div class="vazio" style="color:var(--cor-erro)">Erro ao carregar.</div>';
+      }
+    }
+
+    async function adicionarFerramenta(btn) {
+      const nome  = document.getElementById('ft-nome').value.trim();
+      const desc  = document.getElementById('ft-desc').value.trim();
+      const cat   = document.getElementById('ft-cat').value;
+      const link  = document.getElementById('ft-link').value.trim();
+      if (!nome) return _msgFtErro('Informe o nome da ferramenta.');
+      if (!link || !link.startsWith('http')) return _msgFtErro('Informe um link válido do Google Drive.');
+      _setBusy(btn, true, 'Adicionando...');
+      try {
+        const r = await chamarGAS({ acao: 'adicionarFerramenta', token: TOKEN,
+          nome, descricao: desc, categoria: cat, link_drive: link });
+        if (!r.ok) throw new Error(r.erro);
+        document.getElementById('ft-nome').value = '';
+        document.getElementById('ft-desc').value = '';
+        document.getElementById('ft-link').value = '';
+        _msgFtOk('Ferramenta adicionada!');
+        carregarFerramentas();
+      } catch (e) { _msgFtErro(e.message); }
+      finally { _setBusy(btn, false); }
+    }
+
+    async function removerFerramenta(id, btn) {
+      if (!confirm('Remover esta ferramenta?')) return;
+      _setBusy(btn, true, '...');
+      try {
+        const r = await chamarGAS({ acao: 'removerFerramenta', token: TOKEN, id });
+        if (!r.ok) throw new Error(r.erro);
+        carregarFerramentas();
+      } catch (e) { _setBusy(btn, false); alert(e.message); }
+    }
+
+    async function toggleFerramenta(id, ativo, cb) {
+      try {
+        const r = await chamarGAS({ acao: 'toggleFerramenta', token: TOKEN, id, ativo: String(ativo) });
+        if (!r.ok) throw new Error(r.erro);
+      } catch (e) { cb.checked = !ativo; alert(e.message); }
+    }
+
+    function _msgFtOk(txt) {
+      const e = document.getElementById('ft-msg-ok');
+      e.textContent = txt; e.style.display = 'block';
+      document.getElementById('ft-msg-erro').style.display = 'none';
+      setTimeout(() => e.style.display = 'none', 4000);
+    }
+    function _msgFtErro(txt) {
+      const e = document.getElementById('ft-msg-erro');
+      e.textContent = txt; e.style.display = 'block';
+      document.getElementById('ft-msg-ok').style.display = 'none';
     }
 
     // ── Helpers ──────────────────────────────────────────────

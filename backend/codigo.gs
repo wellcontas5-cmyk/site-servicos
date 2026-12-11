@@ -3,7 +3,7 @@
 //  Após implantar, execute UMA VEZ manualmente: configurarLembrete()
 // ============================================================
 
-const VERSAO      = '1.4.0';
+const VERSAO      = '1.5.0';
 const SHEET_ID    = '1HjC9UZL-PX5uQK4j2Lje8hXcptrJ7lvHWutqocjaXo0';
 const ADMIN_TOKEN = 'TROQUE_ESTA_SENHA'; // ← usado só se não houver senha salva na planilha
 const SITE_URL    = 'https://wellcontas5-cmyk.github.io/site-servicos';
@@ -25,6 +25,7 @@ const HEADERS = {
   bloqueios:    ['id','data_inicio','data_fim','motivo','criado_em'],
   lista_espera: ['id','nome','email','whatsapp','servico','data_desejada','criado_em','notificado'],
   descontos:    ['id','agendamento_id','codigo','cliente_nome','cliente_whatsapp','cliente_email','percentual','valido','usado','criado_em'],
+  ferramentas:  ['id','nome','descricao','link_drive','categoria','ativo','criado_em'],
   config: [
     'servico','nome_exibicao','descricao',
     'tempo_estimado_min','valor_base','valor_hora_extra',
@@ -54,6 +55,7 @@ function doGet(e) {
       case 'obterConfig':             return _ok(obterConfig(p));
       case 'cadastrarEspera':         return _ok(cadastrarEspera(p));
       case 'ping':                    return _ok(_ping());
+      case 'listarFerramentas':       return _ok(listarFerramentas(p));
       // Admin
       case 'buscarAgendamentos':      return _ok(_adm(p, buscarAgendamentos));
       case 'iniciarServico':          return _ok(_adm(p, iniciarServico));
@@ -67,7 +69,10 @@ function doGet(e) {
       case 'removerBloqueio':         return _ok(_adm(p, removerBloqueio));
       case 'listarEspera':            return _ok(_adm(p, listarEspera));
       case 'estatisticas':            return _ok(_adm(p, obterEstatisticas));
-      case 'mudarSenha':              return _ok(_adm(p, mudarSenha));
+      case 'mudarSenha':              return _ok(mudarSenha(p)); // verificação própria via senha_atual
+      case 'adicionarFerramenta':     return _ok(_adm(p, adicionarFerramenta));
+      case 'removerFerramenta':       return _ok(_adm(p, removerFerramenta));
+      case 'toggleFerramenta':        return _ok(_adm(p, toggleFerramenta));
       default:                        return _ok(_ping());
     }
   } catch (err) { return _erro(err.message); }
@@ -86,9 +91,50 @@ function _adm(p, fn) {
   return fn(p);
 }
 
+// ─── Ferramentas ─────────────────────────────────────────────
+function listarFerramentas(p) {
+  const rows = _todasAsLinhas(_aba('ferramentas'));
+  const todas = rows.filter(r => !p || !p.soAtivas || r.ativo === true || r.ativo === 'TRUE');
+  todas.sort((a,b) => String(a.categoria).localeCompare(String(b.categoria)) || String(a.nome).localeCompare(String(b.nome)));
+  return { ferramentas: todas };
+}
+
+function adicionarFerramenta(p) {
+  if (!p.nome || !p.link_drive) throw new Error('nome e link_drive obrigatorios');
+  const id = _novoId();
+  _aba('ferramentas').appendRow([
+    id, p.nome.trim(), (p.descricao||'').trim(), p.link_drive.trim(),
+    (p.categoria||'Utilitários').trim(), true, new Date().toISOString(),
+  ]);
+  return { id };
+}
+
+function removerFerramenta(p) {
+  if (!p.id) throw new Error('id obrigatorio');
+  const aba = _aba('ferramentas');
+  const { linha } = _encontrarLinha(aba, 'id', p.id);
+  if (!linha) throw new Error('Ferramenta não encontrada.');
+  aba.deleteRow(linha);
+  return { removido: true };
+}
+
+function toggleFerramenta(p) {
+  if (!p.id) throw new Error('id obrigatorio');
+  const ativo = p.ativo === 'true' || p.ativo === true;
+  const aba   = _aba('ferramentas');
+  const { linha } = _encontrarLinha(aba, 'id', p.id);
+  if (!linha) throw new Error('Ferramenta não encontrada.');
+  _setarCelula(aba, linha, 'ativo', ativo);
+  return { id: p.id, ativo };
+}
+
 // ─── Mudar senha (admin) ─────────────────────────────────────
+// Verificação própria via senha_atual — não usa _adm() para evitar
+// problema de token desatualizado quando o usuário ainda não reimplantou.
 function mudarSenha(p) {
-  if (!p.senha_nova || p.senha_nova.trim().length < 6) throw new Error('Senha deve ter pelo menos 6 caracteres.');
+  if (!p.senha_atual) throw new Error('Informe a senha atual.');
+  if (!_verificarToken(p.senha_atual)) throw new Error('Senha atual incorreta.');
+  if (!p.senha_nova || p.senha_nova.trim().length < 6) throw new Error('Nova senha: mínimo 6 caracteres.');
   const aba = _aba('config');
   const { linha } = _encontrarLinha(aba, 'servico', '_admin_config');
   if (linha) {

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ferramentas — Wellington Andrade</title>
+  <link rel="icon" type="image/svg+xml" href="img/logo.svg">
+  <link rel="stylesheet" href="css/estilo.css">
+  <script>
+    (function() {
+      const s = localStorage.getItem('ws_tema');
+      const d = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-tema', s || (d ? 'escuro' : 'claro'));
+    })();
+  </script>
+  <style>
+    .hero {
+      background: var(--cor-primaria);
+      color: #fff;
+      padding: 28px 20px 24px;
+      text-align: center;
+    }
+    .hero h1 { font-size: 1.3rem; margin: 8px 0 4px; }
+    .hero p  { font-size: .88rem; opacity: .85; margin: 0; }
+    .hero .logo { width: 48px; opacity: .9; }
+
+    .conteudo { max-width: 640px; margin: 0 auto; padding: 20px 16px 60px; }
+
+    .grupo-titulo {
+      font-size: .78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--cor-texto-suave);
+      padding: 16px 0 6px;
+      border-bottom: 1px solid var(--cor-borda);
+      margin-bottom: 10px;
+    }
+
+    .ft-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--cor-card);
+      border: 1.5px solid var(--cor-borda);
+      border-radius: var(--raio);
+      margin-bottom: 8px;
+    }
+    .ft-card__info { flex: 1; min-width: 0; }
+    .ft-card__nome { font-weight: 700; font-size: .97rem; }
+    .ft-card__desc { font-size: .82rem; color: var(--cor-texto-suave); margin-top: 2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .btn-dl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 16px;
+      background: var(--cor-primaria);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: .88rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-dl:hover { opacity: .9; }
+
+    .vazio { text-align: center; color: var(--cor-texto-suave); padding: 40px 0; }
+
+    .spinner {
+      display: inline-block;
+      width: 20px; height: 20px;
+      border: 3px solid rgba(0,0,0,.12);
+      border-top-color: var(--cor-primaria);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin: 0 auto 10px;
+      display: block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .rodape {
+      text-align: center;
+      font-size: .78rem;
+      color: var(--cor-texto-suave);
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--cor-borda);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="hero">
+    <img src="img/logo.svg" alt="Logo" class="logo">
+    <h1>🔧 Ferramentas de manutenção</h1>
+    <p>Wellington Andrade · Suporte técnico</p>
+  </div>
+
+  <div class="conteudo">
+    <div id="conteudo-ferramentas">
+      <div class="vazio">
+        <span class="spinner"></span>
+        Carregando ferramentas...
+      </div>
+    </div>
+
+    <div class="rodape">
+      <a href="index.html">← Voltar ao site</a>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script>
+    async function carregar() {
+      const el = document.getElementById('conteudo-ferramentas');
+      try {
+        const r = await chamarGAS({ acao: 'listarFerramentas', soAtivas: 'true' });
+        const fts = r.ferramentas || [];
+        if (!fts.length) {
+          el.innerHTML = '<div class="vazio">Nenhuma ferramenta disponível no momento.</div>';
+          return;
+        }
+
+        // Agrupar por categoria
+        const grupos = {};
+        for (const f of fts) {
+          const cat = f.categoria || 'Outros';
+          if (!grupos[cat]) grupos[cat] = [];
+          grupos[cat].push(f);
+        }
+
+        let html = '';
+        for (const [cat, lista] of Object.entries(grupos)) {
+          html += `<div class="grupo-titulo">${_esc(cat)}</div>`;
+          for (const f of lista) {
+            const linkDl = _linkDownload(f.link_drive);
+            html += `<div class="ft-card">
+              <div class="ft-card__info">
+                <div class="ft-card__nome">${_esc(f.nome)}</div>
+                ${f.descricao ? `<div class="ft-card__desc">${_esc(f.descricao)}</div>` : ''}
+              </div>
+              <a class="btn-dl" href="${linkDl}" target="_blank" rel="noopener">
+                ⬇️ Baixar
+              </a>
+            </div>`;
+          }
+        }
+        el.innerHTML = html;
+      } catch (e) {
+        el.innerHTML = `<div class="vazio" style="color:var(--cor-erro)">
+          Erro ao carregar ferramentas.<br>
+          <small>${_esc(e.message)}</small>
+        </div>`;
+      }
+    }
+
+    // Converte link de compartilhamento do Drive para download direto
+    function _linkDownload(url) {
+      if (!url) return '#';
+      // https://drive.google.com/file/d/FILE_ID/view → download direto
+      const m = url.match(/\/d\/([^\/\?]+)/);
+      if (m) return `https://drive.google.com/uc?export=download&id=${m[1]}`;
+      // https://drive.google.com/open?id=FILE_ID
+      const m2 = url.match(/[?&]id=([^&]+)/);
+      if (m2) return `https://drive.google.com/uc?export=download&id=${m2[1]}`;
+      return url;
+    }
+
+    function _esc(s) {
+      return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    carregar();
+  </script>
+
+</body>
+</html>
