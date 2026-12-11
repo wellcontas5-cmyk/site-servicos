@@ -475,8 +475,7 @@
         </select>
         <select id="filtro-ano">
           <option value="">— Ano —</option>
-          <option value="2024">2024</option><option value="2025">2025</option>
-          <option value="2026">2026</option><option value="2027">2027</option>
+          <!-- Populado dinamicamente no load -->
         </select>
         <select id="filtro-servico">
           <option value="">Todos os serviços</option>
@@ -720,9 +719,14 @@
         carregarTudo();
       } catch (_) {
         _setBusy(btn, false);
+        // Auto-login (sem btn) com token inválido: limpa sessão para o usuário redigitar
+        if (!btn) {
+          document.getElementById('campo-token').value = '';
+          sessionStorage.removeItem('admin_token');
+        }
         const el = document.getElementById('login-erro');
         el.style.display = 'block';
-        setTimeout(() => el.style.display = 'none', 3000);
+        setTimeout(() => el.style.display = 'none', 3500);
       }
     }
 
@@ -735,6 +739,15 @@
     window.addEventListener('load', () => {
       const t = sessionStorage.getItem('admin_token');
       if (t) { document.getElementById('campo-token').value = t; fazerLogin(); }
+
+      // Popula filtro de anos dinamicamente: 2024 até ano atual +2
+      const anoEl = document.getElementById('filtro-ano');
+      const anoAtual = new Date().getFullYear();
+      for (let y = 2024; y <= anoAtual + 2; y++) {
+        const o = document.createElement('option');
+        o.value = y; o.textContent = y;
+        anoEl.appendChild(o);
+      }
 
       // Data mínima nos bloqueios = hoje
       const h = _hoje();
@@ -792,10 +805,15 @@
       _setBusy(btn, true, 'Buscando...');
       try {
         const r = await chamarGAS({ acao: 'buscarAgendamentos', token: TOKEN, ...params });
+        if (r.ok === false) throw new Error(r.erro);
         todosAg = r.agendamentos || [];
         renderizarAgendamentos();
-      } catch (_) {
-        lista.innerHTML = '<div class="vazio" style="color:var(--cor-erro)">Erro ao carregar.</div>';
+      } catch (err) {
+        const isAuth = err.message && err.message.toLowerCase().includes('negado');
+        lista.innerHTML = `<div class="vazio" style="color:var(--cor-erro)">${
+          isAuth ? '🔒 Sessão expirada. Faça login novamente.' : '⚠️ Erro ao carregar. Verifique a conexão.'
+        }</div>`;
+        if (isAuth) setTimeout(() => sair(), 2000);
       } finally {
         _setBusy(btn, false);
       }
@@ -962,6 +980,11 @@
 
     function fecharModal() {
       document.getElementById('modal-cancelar').classList.remove('aberto');
+      // Restaura todos os botões do modal (podem ter ficado disabled de um cancelamento anterior)
+      document.querySelectorAll('#modal-cancelar .modal-acoes button').forEach(b => {
+        b.disabled = false;
+        if (b._origLabel !== undefined) b.innerHTML = b._origLabel;
+      });
     }
 
     function toggleMotivoCustom() {
@@ -1033,7 +1056,7 @@
                   onclick="toggleEditPrecos('${s.servico}')">✏️ Preços</button>
                 <label class="switch">
                   <input type="checkbox" ${ativo ? 'checked' : ''}
-                    onchange="toggleServico('${s.servico}', this.checked)">
+                    onchange="toggleServico('${s.servico}', this.checked, this)">
                   <span class="slider"></span>
                 </label>
               </div>
@@ -1043,8 +1066,8 @@
             </div>
           </div>`;
         }).join('') || '<div class="vazio">Nenhum serviço encontrado.</div>';
-      } catch (_) {
-        lista.innerHTML = '<div class="vazio" style="color:var(--cor-erro)">Erro ao carregar.</div>';
+      } catch (err) {
+        lista.innerHTML = `<div class="vazio" style="color:var(--cor-erro)">⚠️ ${err.message || 'Erro ao carregar serviços.'}</div>`;
       }
     }
 
@@ -1183,11 +1206,24 @@
       } finally { _setBusy(btn, false); }
     }
 
-    async function toggleServico(servico, ativo) {
+    async function toggleServico(servico, ativo, cb) {
+      if (cb) cb.disabled = true;
       try {
         const r = await chamarGAS({ acao: 'toggleServico', token: TOKEN, servico, ativo: String(ativo) });
         if (!r.ok) throw new Error(r.erro);
-      } catch (e) { alert(e.message); carregarServicos(); }
+        if (cb) cb.disabled = false;
+      } catch (e) {
+        // Reverte o toggle visualmente e mostra erro inline
+        if (cb) { cb.checked = !ativo; cb.disabled = false; }
+        const wrap = document.getElementById('srv-wrap-' + servico);
+        const info = wrap && wrap.querySelector('.toggle-info span');
+        if (info) {
+          const orig = info.textContent;
+          info.style.color = 'var(--cor-erro)';
+          info.textContent = '⚠️ ' + e.message;
+          setTimeout(() => { info.textContent = orig; info.style.color = ''; }, 4000);
+        }
+      }
     }
 
     // ── Bloqueios ────────────────────────────────────────────
@@ -1196,6 +1232,7 @@
       lista.innerHTML = '<div class="vazio">Carregando...</div>';
       try {
         const r = await chamarGAS({ acao: 'listarBloqueios', token: TOKEN });
+        if (r.ok === false) throw new Error(r.erro);
         const bl = r.bloqueios || [];
         lista.innerHTML = bl.length ? bl.map(b => `
           <div class="bloqueio-item">
@@ -1207,8 +1244,8 @@
             </div>
             <button class="btn-remover" onclick="removerBloqueio('${b.id}', this)">Remover</button>
           </div>`).join('') : '<div class="vazio">Nenhum bloqueio cadastrado.</div>';
-      } catch (_) {
-        lista.innerHTML = '<div class="vazio" style="color:var(--cor-erro)">Erro ao carregar.</div>';
+      } catch (err) {
+        lista.innerHTML = `<div class="vazio" style="color:var(--cor-erro)">⚠️ ${err.message || 'Erro ao carregar bloqueios.'}</div>`;
       }
     }
 
@@ -1271,6 +1308,7 @@
       if (btn) _setBusy(btn, true, 'Carregando...');
       try {
         const r = await chamarGAS({ acao: 'listarFerramentas' });
+        if (r.ok === false) throw new Error(r.erro);
         const fts = r.ferramentas || [];
         if (!fts.length) {
           lista.innerHTML = '<div class="vazio">Nenhuma ferramenta na pasta Drive ainda.<br><small>Suba arquivos em <code>ferramentas/</code> e clique em Atualizar.</small></div>';

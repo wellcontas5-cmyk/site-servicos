@@ -203,8 +203,13 @@
       if (navigator.share) {
         try { await navigator.share(dados); } catch (_) {}
       } else {
-        await navigator.clipboard.writeText(`${dados.text} ${dados.url}`);
-        alert('Link copiado! É só colar e enviar.');
+        try {
+          await navigator.clipboard.writeText(`${dados.text} ${dados.url}`);
+          alert('Link copiado! É só colar e enviar.');
+        } catch (_) {
+          // Fallback para seleção manual quando clipboard não está disponível
+          prompt('Copie o link abaixo:', `${dados.text} ${dados.url}`);
+        }
       }
     }
 
@@ -244,9 +249,39 @@
       }
     })();
 
-    // Carrega avaliações do backend (futuro)
-    // Por enquanto exibe estado vazio
-    // TODO: chamarGAS({ acao: 'buscarAvaliacoes' }).then(renderizarAvaliacoes)
+    // Carrega avaliações do backend
+    (async function carregarAvaliacoes() {
+      try {
+        const r = await chamarGAS({ acao: 'buscarAvaliacoes', limite: 5 });
+        if (r.ok === false || !r.avaliacoes || !r.avaliacoes.length) return;
+        const avs = r.avaliacoes;
+        const notas = avs.map(a => Number(a.nota)).filter(Boolean);
+        if (!notas.length) return;
+        const media = (notas.reduce((s, n) => s + n, 0) / notas.length).toFixed(1);
+        const estrelas = '⭐'.repeat(Math.round(media));
+        // Resumo
+        const resumo = document.getElementById('avaliacoes-resumo');
+        document.getElementById('estrelas-media').textContent = estrelas;
+        document.getElementById('nota-media').textContent = media;
+        document.getElementById('total-avaliacoes').textContent = notas.length + (notas.length === 1 ? ' avaliação' : ' avaliações');
+        resumo.classList.remove('oculto');
+        // Depoimentos
+        const lista = document.getElementById('lista-depoimentos');
+        lista.innerHTML = avs.filter(a => a.texto).map(a => `
+          <div class="card" style="margin-bottom:10px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span>${'⭐'.repeat(Number(a.nota)||5)}</span>
+              <strong style="font-size:.9rem;">${_escIndex(a.cliente_nome)}</strong>
+            </div>
+            <p style="font-size:.88rem;color:var(--cor-texto-suave);margin:0;line-height:1.5;">"${_escIndex(a.texto)}"</p>
+          </div>`).join('') || `<div class="card text-centro" style="color:var(--cor-texto-suave);font-size:.9rem;">
+            Nenhuma avaliação ainda — seja o primeiro a usar o serviço e deixar a sua! 😊</div>`;
+      } catch (_) {}
+    })();
+
+    function _escIndex(s) {
+      return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
   </script>
 
 </body>

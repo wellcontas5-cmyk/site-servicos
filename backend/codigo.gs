@@ -124,23 +124,19 @@ function _adm(p, fn) {
 // Basta subir arquivos na pasta "ferramentas/" dentro de "downloads/".
 // Subpastas viram categorias: ferramentas/antivirus/ → "antivirus".
 function listarFerramentas(p) {
-  try {
-    const parent = DriveApp.getFolderById(DOWNLOADS_FOLDER_ID);
-    const subs   = parent.getFoldersByName('ferramentas');
-    if (!subs.hasNext()) return { ferramentas: [] };
-    const folder = subs.next();
-    const result = [];
-    _coletarArquivos(folder, 'Geral', result);
-    const cats = folder.getFolders();
-    while (cats.hasNext()) {
-      const sf = cats.next();
-      _coletarArquivos(sf, sf.getName(), result);
-    }
-    result.sort((a,b) => a.categoria.localeCompare(b.categoria) || a.nome.localeCompare(b.nome));
-    return { ferramentas: result };
-  } catch(e) {
-    return { ferramentas: [], erro: e.message };
+  const parent = DriveApp.getFolderById(DOWNLOADS_FOLDER_ID);
+  const subs   = parent.getFoldersByName('ferramentas');
+  if (!subs.hasNext()) return { ferramentas: [] };
+  const folder = subs.next();
+  const result = [];
+  _coletarArquivos(folder, 'Geral', result);
+  const cats = folder.getFolders();
+  while (cats.hasNext()) {
+    const sf = cats.next();
+    _coletarArquivos(sf, sf.getName(), result);
   }
+  result.sort((a,b) => a.categoria.localeCompare(b.categoria) || a.nome.localeCompare(b.nome));
+  return { ferramentas: result };
 }
 
 function _coletarArquivos(folder, categoria, result) {
