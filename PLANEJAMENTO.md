@@ -7,7 +7,7 @@ dos serviços freelance. O cliente escaneia o QR Code no cartão de visita físi
 ou na tela do celular do Wellington, cria uma conta, escolhe o serviço, responde
 perguntas de triagem e agenda um horário disponível.
 
-**URL de acesso:** `seu-usuario.github.io/Site_Servicos`
+**URL de acesso:** `https://wellcontas5-cmyk.github.io/site-servicos`
 **QR Code:** gerado a partir dessa URL e impresso no cartão de visita.
 
 ---
@@ -415,8 +415,10 @@ Site_Servicos/
 
 ## Próximos passos antes de programar
 
-- [ ] Wellington cria repositório no GitHub e informa o usuário
-- [ ] Habilitar GitHub Pages no repositório (Settings → Pages → main)
+- [x] Usuário GitHub: **wellcontas5-cmyk**
+- [x] URL do site: **https://wellcontas5-cmyk.github.io/site-servicos**
+- [ ] Wellington cria repositório `site-servicos` em github.com/wellcontas5-cmyk
+- [ ] Habilitar GitHub Pages no repositório (Settings → Pages → branch main → / root)
 - [ ] Ter foto para o perfil do site
 - [ ] Definir cor/estilo preferido (escuro, claro, cor principal)
 - [ ] Criar planilha Google Sheets e compartilhar com a conta do GAS
