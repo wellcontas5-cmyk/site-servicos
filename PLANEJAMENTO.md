@@ -155,6 +155,14 @@ um evento no Google Calendar do Wellington. Zero trabalho manual.
 | data | hora_inicio | hora_fim | motivo |
 |---|---|---|---|
 
+### Aba `avaliacoes`
+| id | agendamento_id | usuario_id | nota | comentario | resposta_wellington | oculta | criado_em |
+|---|---|---|---|---|---|---|---|
+
+### Aba `indicacoes`
+| id | codigo_indicador | usuario_indicador_id | usuario_indicado_id | desconto_aplicado | criado_em |
+|---|---|---|---|---|---|
+
 ### Aba `config`
 | chave | valor |
 |---|---|
@@ -164,6 +172,8 @@ um evento no Google Calendar do Wellington. Zero trabalho manual.
 | duracao_foto_min | 120 |
 | duracao_motorista_min | 60 |
 | calendar_id | (ID do calendário do Google) |
+| whatsapp_numero | 55XXXXXXXXXXX |
+| desconto_indicacao_pct | 10 |
 
 ---
 
@@ -180,20 +190,112 @@ um evento no Google Calendar do Wellington. Zero trabalho manual.
 | `cancelarAgendamento(id)` | Cancela + remove evento do Calendar |
 | `buscarAgendamentosDoUsuario(usuarioId)` | Histórico do cliente |
 | `buscarAgendamentosAdmin()` | Todos os agendamentos (só Wellington) |
+| `salvarAvaliacao(agendamentoId, nota, comentario)` | Grava avaliação + notifica Wellington se < 3 estrelas |
+| `responderAvaliacao(avaliacaoId, resposta)` | Resposta pública do Wellington |
+| `ocultarAvaliacao(avaliacaoId)` | Modera avaliação inadequada |
+| `buscarAvaliacoes(pagina)` | Lista pública de avaliações |
+| `cadastrarIndicacao(codigoIndicador)` | Vincula indicador ao novo cadastro |
+| `buscarCodigoIndicacao(usuarioId)` | Retorna código único do usuário |
 
 ---
 
 ## Painel do Wellington (admin)
 
-Tela protegida por login com o e-mail do dono.
+**Acesso:** página `admin.html` no mesmo site, protegida por login.
+Funciona no celular e no computador — sem app separado, sem Dart.
+Wellington bookmarks a URL na tela inicial do celular: vira ícone igual a um app.
 
 | Funcionalidade | Como funciona |
 |---|---|
-| Ver agendamentos do dia | Consulta Sheets, mostra lista |
-| Aprovar/recusar pedidos extras | Botão → chama GAS → cria/cancela evento no Calendar |
-| Bloquear datas | Adiciona linha na aba Bloqueios via formulário |
-| Ver histórico de clientes | Lista com nome, telefone, serviços anteriores |
-| Marcar como concluído | Atualiza status no Sheets |
+| Ver agendamentos do dia | Lista de hoje com nome, serviço, horário e status |
+| Aprovar/recusar pedidos extras | Botão inline → GAS cria ou cancela evento no Calendar |
+| Bloquear datas | Formulário rápido → grava na aba Bloqueios do Sheets |
+| Ver histórico de clientes | Lista com nome, telefone, serviços anteriores e avaliações |
+| Marcar como concluído | Atualiza status → GAS dispara e-mail de avaliação para o cliente |
+| Ver avaliações recebidas | Lista de notas e comentários, ordenadas por data |
+| Responder avaliações | Campo de resposta público (cliente vê no site) |
+| Ver mensagens do chat | Se usar Tawk.to: abre o app deles; se WhatsApp: abre o app |
+| Aprovar indicações | Ver quem indicou quem e confirmar descontos concedidos |
+
+**Por que web e não Dart?**
+- Zero instalação — abre em qualquer celular, tablet ou computador
+- Mesmo site que o cliente usa — só uma tela a mais, protegida por e-mail
+- Se um dia quiser um app nativo, o backend (GAS + Sheets) já está pronto — só muda o frontend
+
+---
+
+## Avaliações e comentários
+
+Após cada serviço concluído, GAS envia e-mail automático para o cliente:
+"Olá [nome], como foi o serviço? Clique aqui para avaliar."
+
+**O que o cliente vê:**
+- Estrelas de 1 a 5 (toque para selecionar)
+- Campo de comentário livre (opcional)
+- Botão "Enviar avaliação"
+
+**O que aparece no site:**
+- Média de estrelas na página inicial (ex.: ⭐ 4,8 — 23 avaliações)
+- Carrossel com os 3 melhores comentários na página inicial
+- Página `/avaliacoes.html` com todas as avaliações, foto do serviço, resposta do Wellington
+- Avaliações ficam vinculadas ao perfil do cliente logado — não é anônimo
+
+**Moderação:**
+- Wellington pode ocultar avaliação inadequada pelo painel admin
+- Campo de resposta: Wellington pode responder publicamente cada avaliação
+- Avaliações com menos de 3 estrelas notificam Wellington por e-mail imediatamente
+
+---
+
+## Compartilhamento e indicações
+
+### Botão "Compartilhar cartão de visita"
+Em toda página do site, botão discreto no rodapé:
+"📤 Compartilhar este contato"
+
+Ao tocar, abre a opção nativa do celular (Web Share API):
+- WhatsApp, Instagram, SMS, copiar link — o que o cliente preferir
+- Mensagem pré-preenchida: "Precisa de manutenção de computador, fotógrafo ou motorista?
+  Recomendo o Wellington — agenda pelo site: [URL]"
+
+### Sistema de indicação com código
+- Cada cliente logado tem um código único (ex.: `JOAO42`)
+- Aba "Indicar amigos" no perfil: mostra o código + botão de compartilhar
+- Novo cliente ao se cadastrar informa "Fui indicado por" + código
+- Wellington vê no painel quem indicou quem
+- Desconto configurável para o indicador (ex.: 10% no próximo serviço)
+
+### QR Code pessoal do cartão de visita
+- Página `/qrcode.html` mostra o QR em tela cheia com fundo branco
+- Wellington abre essa página no celular → cliente aponta a câmera → escaneia
+- Versão para imprimir: QR com logo no centro, cores personalizadas, gerado offline
+
+---
+
+## Chat e contato rápido
+
+### Opção 1 — WhatsApp (fase 1, já na primeira versão)
+Botão flutuante fixo em todas as páginas:
+```
+💬 Falar no WhatsApp
+```
+Abre: `https://wa.me/55XXXXXXXXXXX?text=Olá, vim pelo site e gostaria de saber mais sobre...`
+
+**Vantagens:** zero configuração, todo mundo usa WhatsApp, Wellington responde pelo app que já usa.
+
+### Opção 2 — Tawk.to (chat em tempo real, gratuito para sempre)
+Widget embutido no site — uma linha de JS na página:
+- Chat em tempo real no site
+- Wellington responde pelo app Tawk.to no celular (iOS/Android, gratuito)
+- Histórico de todas as conversas
+- Se Wellington estiver offline, cliente deixa mensagem e recebe resposta por e-mail
+- **Gratuito para sempre** — sem limite de conversas ou agentes
+
+**Recomendação:** começar com o botão WhatsApp (fase 1) e adicionar Tawk.to quando o volume de contatos crescer (fase 2).
+
+### O que NÃO fazer
+- **Chat construído do zero com Sheets:** polling a cada 10s = site lento, experiência ruim
+- **Telegram bot:** adiciona complexidade desnecessária para o volume atual
 
 ---
 
