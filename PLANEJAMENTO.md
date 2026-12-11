@@ -248,18 +248,66 @@ Site_Servicos/
 
 ## Ideias para fases futuras
 
-| Ideia | Valor |
-|---|---|
-| **Avaliação pós-serviço** | Cliente dá nota 1–5 → aparece no perfil público |
-| **Orçamento estimado** | Triagem gera valor aproximado antes de agendar |
-| **WhatsApp automático** | Confirmação via API WhatsApp Business (gratuita até certo volume) |
-| **Link de indicação** | Cliente indica outro e ganha desconto |
-| **Galeria de fotos** | Portfólio para o serviço de fotografia |
-| **Rastreamento de viagem** | Link de localização em tempo real para motorista |
-| **PIX integrado** | Cobrança de sinal antes de confirmar |
-| **Multi-profissional** | Outros prestadores com seus próprios painéis |
-| **Reagendamento pelo site** | Cliente cancela/remarca sem ligar |
-| **Lembretes automáticos** | GAS envia e-mail 24h e 1h antes para o cliente |
+### Experiência do cliente
+
+| Ideia | Como funciona | Impacto |
+|---|---|---|
+| **Avaliação pós-serviço** | GAS envia e-mail 24h após o serviço com link para dar nota 1–5 + comentário. Notas ficam no Sheets e aparecem no site | Credibilidade — clientes novos veem depoimentos reais |
+| **Lembretes automáticos** | GAS envia e-mail para o cliente 24h antes e 1h antes do horário agendado | Reduz faltas e esquecimentos |
+| **Reagendamento pelo site** | Botão "Remarcar" na tela de confirmação — cancela o slot antigo e abre a agenda novamente | Menos ligações, mais autonomia para o cliente |
+| **Histórico pessoal** | Área do cliente com todos os serviços anteriores, datas e status | Fidelização — cliente vê o relacionamento construído |
+| **Orçamento estimado** | Triagem calcula faixa de preço com base nas respostas (ex.: "Formatação: R$80–120") | Filtra clientes antes do contato, economiza tempo |
+| **Link de indicação** | Cada cliente tem um código único. Se indicar alguém, ganha desconto no próximo serviço | Crescimento por indicação — marketing gratuito |
+
+### Divulgação e presença digital
+
+| Ideia | Como funciona | Impacto |
+|---|---|---|
+| **Depoimentos em destaque** | As melhores avaliações aparecem na página inicial automaticamente | Prova social logo de cara |
+| **Contador de serviços** | "Mais de 47 serviços realizados" (número real do Sheets) | Transmite experiência |
+| **Galeria de fotos** | Para o serviço de fotografia, carrossel de exemplos do trabalho | Cliente vê o estilo antes de contratar |
+| **WhatsApp direto** | Botão flutuante "Falar no WhatsApp" em todas as páginas | Canal de contato rápido para quem prefere |
+| **Compartilhar o site** | Botão "Indicar para amigo" que copia o link ou compartilha via WhatsApp | Clientes satisfeitos viram divulgadores |
+| **QR Code personalizado** | QR Code com logo/foto no centro, cores personalizadas | Mais profissional no cartão de visita |
+
+### Gestão do negócio (para o Wellington)
+
+| Ideia | Como funciona | Impacto |
+|---|---|---|
+| **Relatório mensal** | GAS gera resumo no primeiro dia do mês: total de serviços, faturamento estimado, serviço mais popular | Visão do negócio sem planilha manual |
+| **PIX integrado** | Link de pagamento PIX gerado na confirmação — cliente paga sinal de 30% para garantir o horário | Reduz faltas, adianta o fluxo de caixa |
+| **Painel de faturamento** | No admin, gráfico simples: receita do mês vs mês anterior | Controle financeiro do freelance |
+| **Blacklist de clientes** | Campo no Sheets para marcar clientes que não compareceram sem avisar | Protege o tempo do Wellington |
+| **Tempo médio por serviço** | Análise do histórico para ajustar os slots (ex.: manutenção leva em média 1h40) | Agenda mais precisa |
+| **Multi-serviço no mesmo agendamento** | Cliente agenda fotografia + transporte no mesmo horário | Ticket médio maior |
+
+### Expansão do negócio
+
+| Ideia | Como funciona | Impacto |
+|---|---|---|
+| **Multi-profissional** | Outros prestadores criam conta, têm sua própria agenda e painel. Wellington vira gestor da plataforma | De freelance para pequena agência |
+| **Plano mensal** | Cliente de empresa fecha pacote mensal de manutenção (ex.: 4 visitas/mês). Pagamento via PIX recorrente | Renda fixa todo mês |
+| **Atendimento remoto** | Para diagnósticos simples de computador via acesso remoto (AnyDesk/TeamViewer). Cliente agenda online, atendimento via internet | Sem deslocamento — mais produtivo |
+| **Loja de produtos** | Venda de cabos, mouse, teclado, pen drive junto com a manutenção. Pedido pelo site, entrega na visita | Margem extra sem custo de estoque |
+| **Blog / dicas** | Artigos simples: "Como saber se meu notebook precisa de manutenção?". Aparece no Google e atrai novos clientes | SEO gratuito — tráfego orgânico |
+
+### Ideias específicas por serviço
+
+#### Manutenção de computadores
+- **Diagnóstico pré-visita:** formulário detalhado faz perguntas técnicas e já dá ao Wellington um briefing antes de chegar
+- **Termo de serviço digital:** cliente assina digitalmente (checkbox no site) antes do atendimento
+- **Checklist de entrega:** no fim, Wellington marca o que foi feito e o cliente recebe por e-mail
+- **Garantia registrada:** "30 dias de garantia no serviço" aparece no e-mail de conclusão
+
+#### Fotografia
+- **Moodboard:** cliente envia referências de fotos que gosta antes do ensaio
+- **Entrega de fotos:** link privado para download das fotos editadas (Google Drive compartilhado), enviado pelo GAS
+- **Pacotes:** Básico (10 fotos), Standard (30 fotos), Premium (50+ fotos + álbum digital)
+
+#### Motorista particular
+- **Calculadora de rota:** cliente informa origem e destino, site mostra distância estimada e valor aproximado
+- **Viagem compartilhada:** até 4 passageiros dividem o custo — cada um se cadastra e paga sua parte
+- **Rastreamento:** link compartilhável de localização em tempo real durante a viagem (Google Maps)
 
 ---
 
