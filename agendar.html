@@ -215,13 +215,14 @@
     document.getElementById('servico-nome').textContent  = info.nome;
     document.getElementById('servico-desc').textContent  = info.desc;
 
-    // Carrega valor do backend
+    // Carrega valor e tempo estimado do backend
     chamarGAS({ acao: 'obterConfig' }).then(resp => {
       const cfg = (resp.servicos || []).find(s => s.servico === servico);
       if (!cfg) return;
       const tempoBase = Number(cfg.media_minutos) > 0 ? Number(cfg.media_minutos) : Number(cfg.tempo_estimado_min);
+      tempoEstimadoMin = tempoBase; // atualiza global para cálculo de fim
       document.getElementById('servico-valor').textContent =
-        `R$ ${Number(cfg.valor_base).toFixed(2)} — até ${tempoBase} min` +
+        `R$ ${Number(cfg.valor_base).toFixed(2)} · duração ~${tempoBase} min` +
         (cfg.valor_hora_extra > 0 ? ` (extra: R$ ${Number(cfg.valor_hora_extra).toFixed(2)}/h)` : '');
     }).catch(() => {});
 
@@ -261,14 +262,24 @@
       }
     }
 
+    // Tempo estimado vindo do backend (minutos)
+    let tempoEstimadoMin = 60;
+
     function selecionarSlot(hora, btn) {
       document.querySelectorAll('.slot').forEach(b => b.classList.remove('selecionado'));
       btn.classList.add('selecionado');
       horaSelecionada = hora;
       document.getElementById('campo-hora').value = hora;
+
+      // Calcula horário de término estimado
+      const [h, m] = hora.split(':').map(Number);
+      const fimTotalMin = h * 60 + m + tempoEstimadoMin;
+      const horarioFim = `${String(Math.floor(fimTotalMin / 60)).padStart(2, '0')}:${String(fimTotalMin % 60).padStart(2, '0')}`;
+
       document.getElementById('info-tempo').style.display = 'block';
-      document.getElementById('info-tempo').textContent =
-        '📅 Horário selecionado: ' + hora + '. O serviço pode durar de 1h a 3h dependendo do problema encontrado.';
+      document.getElementById('info-tempo').innerHTML =
+        `🕐 Início: <strong>${hora}</strong> &nbsp;→&nbsp; término previsto: <strong>~${horarioFim}</strong>`+
+        ` <span style="color:var(--cor-texto-suave)">(~${tempoEstimadoMin} min)</span>`;
     }
 
     // ─── Envio do formulário ──────────────────────────────────────────────────

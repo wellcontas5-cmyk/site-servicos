@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — Wellington Andrade</title>
+  <link rel="icon" type="image/svg+xml" href="img/logo.svg">
+  <link rel="stylesheet" href="css/estilo.css">
+  <script>
+    (function() {
+      const s = localStorage.getItem('ws_tema');
+      const d = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-tema', s || (d ? 'escuro' : 'claro'));
+    })();
+  </script>
+  <style>
+    /* ── Layout admin ── */
+    .admin-header {
+      background: var(--cor-primaria);
+      color: #fff;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .admin-header h1 { font-size: 1.1rem; margin: 0; }
+    .admin-nav {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      padding: 12px 16px;
+      background: var(--cor-card);
+      border-bottom: 1px solid var(--cor-borda);
+    }
+    .nav-btn {
+      padding: 8px 14px;
+      border: 1.5px solid var(--cor-borda);
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+      background: transparent;
+      color: var(--cor-texto);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .nav-btn.ativo { background: var(--cor-primaria); color: #fff; border-color: var(--cor-primaria); }
+
+    /* ── Seções ── */
+    .secao-admin { display: none; padding: 20px 16px 80px; }
+    .secao-admin.visivel { display: block; }
+    .titulo-secao { font-size: 1.1rem; font-weight: 700; margin: 0 0 16px; }
+
+    /* ── Login ── */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .login-card { width: 100%; max-width: 360px; }
+    .login-logo { text-align: center; margin-bottom: 24px; }
+    .login-logo img { width: 64px; opacity: 0.9; }
+
+    /* ── Toggle de serviço ── */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      border-bottom: 1px solid var(--cor-borda);
+    }
+    .toggle-row:last-child { border-bottom: none; }
+    .toggle-info { flex: 1; }
+    .toggle-info strong { display: block; font-size: 1rem; }
+    .toggle-info span   { font-size: 0.82rem; color: var(--cor-texto-suave); }
+
+    /* Toggle switch */
+    .switch { position: relative; width: 50px; height: 28px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0;
+      background: #ccc;
+      border-radius: 28px;
+      transition: .3s;
+      cursor: pointer;
+    }
+    .slider::before {
+      content: '';
+      position: absolute;
+      height: 20px; width: 20px;
+      left: 4px; bottom: 4px;
+      background: #fff;
+      border-radius: 50%;
+      transition: .3s;
+    }
+    input:checked + .slider { background: var(--cor-primaria); }
+    input:checked + .slider::before { transform: translateX(22px); }
+
+    /* ── Bloqueios ── */
+    .bloqueio-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--cor-borda);
+      gap: 8px;
+    }
+    .bloqueio-item:last-child { border-bottom: none; }
+    .bloqueio-datas { font-weight: 600; font-size: 0.95rem; }
+    .bloqueio-motivo { font-size: 0.82rem; color: var(--cor-texto-suave); margin-top: 2px; }
+    .btn-remover {
+      padding: 6px 12px;
+      border: 1.5px solid var(--cor-erro);
+      border-radius: 8px;
+      color: var(--cor-erro);
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: transparent;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* ── Agendamentos ── */
+    .ag-card {
+      border: 1.5px solid var(--cor-borda);
+      border-radius: var(--raio);
+      padding: 14px;
+      margin-bottom: 10px;
+      background: var(--cor-card);
+    }
+    .ag-card__topo {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .ag-card__nome  { font-weight: 700; font-size: 1rem; }
+    .ag-card__sub   { font-size: 0.82rem; color: var(--cor-texto-suave); margin-top: 2px; }
+    .ag-card__acoes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .ag-card__acoes a,
+    .ag-card__acoes button {
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      border: 1.5px solid var(--cor-borda);
+      background: transparent;
+      color: var(--cor-texto);
+    }
+    .ag-card__acoes .btn-wa   { border-color: #25D366; color: #25D366; }
+    .ag-card__acoes .btn-ini  { border-color: var(--cor-primaria); color: var(--cor-primaria); }
+    .ag-card__acoes .btn-fim  { border-color: var(--cor-acento); color: var(--cor-acento); }
+    .ag-card__acoes .btn-canc { border-color: var(--cor-erro); color: var(--cor-erro); }
+
+    /* Status badge */
+    .badge-status {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .badge-status--agendado    { background: #EBF2FB; color: #1A3A5C; }
+    .badge-status--confirmado  { background: #EBF7F0; color: #1A7A4A; }
+    .badge-status--em_andamento{ background: #FEF0E6; color: #E8600A; }
+    .badge-status--concluido   { background: #d4edda; color: #155724; }
+    .badge-status--cancelado   { background: #f8d7da; color: #721c24; }
+
+    /* Filtros */
+    .filtros { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; }
+    .filtro-btn {
+      padding: 6px 12px; border-radius: 20px; font-size: 0.82rem; font-weight: 600;
+      white-space: nowrap; cursor: pointer; border: 1.5px solid var(--cor-borda);
+      background: transparent; color: var(--cor-texto); flex-shrink: 0;
+    }
+    .filtro-btn.ativo { background: var(--cor-primaria); color: #fff; border-color: var(--cor-primaria); }
+
+    /* Helpers */
+    .vazio { text-align: center; color: var(--cor-texto-suave); padding: 32px 0; font-size: 0.9rem; }
+    .msg { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; display: none; }
+    .msg--ok   { background: #EBF7F0; color: #1A7A4A; }
+    .msg--erro { background: rgba(192,57,43,0.1); color: var(--cor-erro); }
+
+    /* Formulário bloqueio */
+    .form-grupo { margin-bottom: 14px; }
+    .form-grupo label { display: block; font-size: 0.82rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .04em; color: var(--cor-texto-suave); margin-bottom: 5px; }
+    .form-grupo input, .form-grupo textarea {
+      width: 100%; padding: 12px 14px; border: 1.5px solid var(--cor-borda);
+      border-radius: var(--raio); font-size: 0.95rem; font-family: var(--fonte);
+      background: var(--cor-card); color: var(--cor-texto); box-sizing: border-box;
+    }
+    .form-grupo input:focus, .form-grupo textarea:focus {
+      outline: none; border-color: var(--cor-primaria);
+    }
+
+    /* Tempo estimado na tela agendamentos */
+    .ag-tempo { font-size: 0.82rem; color: var(--cor-texto-suave); margin-top: 4px; }
+    .ag-tempo strong { color: var(--cor-acento); }
+  </style>
+</head>
+<body>
+
+  <!-- ── LOGIN ─────────────────────────────────────────────── -->
+  <div id="tela-login" class="login-wrap">
+    <div class="card login-card">
+      <div class="login-logo">
+        <img src="img/logo.svg" alt="Logo">
+        <div style="font-weight:700; margin-top:8px;">Painel Admin</div>
+        <div style="font-size:.85rem; color:var(--cor-texto-suave)">Wellington Andrade</div>
+      </div>
+      <div class="form-grupo">
+        <label for="campo-token">Senha de acesso</label>
+        <input type="password" id="campo-token" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <div class="msg msg--erro" id="login-erro">Senha incorreta.</div>
+      <button class="btn btn--primario" style="width:100%;" onclick="fazerLogin()">Entrar</button>
+    </div>
+  </div>
+
+  <!-- ── APP ADMIN ──────────────────────────────────────────── -->
+  <div id="app-admin" style="display:none;">
+
+    <header class="admin-header">
+      <div>
+        <div style="font-size:.8rem; opacity:.7;">Painel Admin</div>
+        <h1>Wellington Andrade</h1>
+      </div>
+      <button onclick="sair()" style="background:rgba(255,255,255,.15); border:none; color:#fff;
+        padding:6px 12px; border-radius:8px; font-size:.85rem; cursor:pointer;">Sair</button>
+    </header>
+
+    <nav class="admin-nav">
+      <button class="nav-btn ativo" onclick="irPara('agendamentos', this)">📅 Agendamentos</button>
+      <button class="nav-btn" onclick="irPara('servicos', this)">🛠️ Serviços</button>
+      <button class="nav-btn" onclick="irPara('bloqueios', this)">🚫 Datas bloqueadas</button>
+    </nav>
+
+    <!-- ── ABA: AGENDAMENTOS ───────────────────────────────── -->
+    <section class="secao-admin visivel" id="sec-agendamentos">
+      <div class="titulo-secao">Agendamentos</div>
+
+      <div style="display:flex; gap:8px; margin-bottom:12px; align-items:center;">
+        <input type="date" id="filtro-data" style="flex:1; padding:10px 12px; border:1.5px solid
+          var(--cor-borda); border-radius:var(--raio); font-size:.9rem; background:var(--cor-card);
+          color:var(--cor-texto);">
+        <button class="btn btn--secundario" onclick="carregarAgendamentos()"
+          style="padding:10px 14px; white-space:nowrap;">Hoje</button>
+      </div>
+
+      <div class="filtros" id="filtros-status">
+        <button class="filtro-btn ativo" onclick="filtrarStatus('', this)">Todos</button>
+        <button class="filtro-btn" onclick="filtrarStatus('agendado', this)">Agendado</button>
+        <button class="filtro-btn" onclick="filtrarStatus('confirmado', this)">Confirmado</button>
+        <button class="filtro-btn" onclick="filtrarStatus('em_andamento', this)">Em andamento</button>
+        <button class="filtro-btn" onclick="filtrarStatus('concluido', this)">Concluído</button>
+      </div>
+
+      <div class="msg msg--ok"   id="msg-ag"></div>
+      <div id="lista-agendamentos"><div class="vazio">Carregando...</div></div>
+    </section>
+
+    <!-- ── ABA: SERVIÇOS ──────────────────────────────────── -->
+    <section class="secao-admin" id="sec-servicos">
+      <div class="titulo-secao">Serviços disponíveis</div>
+      <div class="card" style="padding:0; overflow:hidden;" id="lista-servicos">
+        <div class="vazio">Carregando...</div>
+      </div>
+      <p style="font-size:.82rem; color:var(--cor-texto-suave); margin-top:12px;">
+        Desativar um serviço impede novos agendamentos — os já existentes não são afetados.
+      </p>
+    </section>
+
+    <!-- ── ABA: BLOQUEIOS ─────────────────────────────────── -->
+    <section class="secao-admin" id="sec-bloqueios">
+      <div class="titulo-secao">Bloquear período</div>
+      <div class="card">
+        <div class="form-grupo">
+          <label>Data início</label>
+          <input type="date" id="bl-inicio">
+        </div>
+        <div class="form-grupo">
+          <label>Data fim</label>
+          <input type="date" id="bl-fim">
+        </div>
+        <div class="form-grupo">
+          <label>Motivo <span style="font-weight:400;text-transform:none">(opcional)</span></label>
+          <input type="text" id="bl-motivo" placeholder="ex: Férias de fim de ano">
+        </div>
+        <div class="msg msg--ok"   id="bl-msg-ok"></div>
+        <div class="msg msg--erro" id="bl-msg-erro"></div>
+        <button class="btn btn--primario" style="width:100%;" onclick="adicionarBloqueio()">
+          🚫 Bloquear período
+        </button>
+      </div>
+
+      <div class="titulo-secao" style="margin-top:24px;">Períodos bloqueados</div>
+      <div class="card" style="padding:16px;" id="lista-bloqueios">
+        <div class="vazio">Nenhum bloqueio cadastrado.</div>
+      </div>
+    </section>
+
+  </div><!-- /app-admin -->
+
+  <script src="js/config.js"></script>
+  <script>
+    // ── Estado ──────────────────────────────────────────────
+    let TOKEN        = '';
+    let statusFiltro = '';
+    let todosAg      = [];
+    const ICONES = { manutencao:'🖥️', fotografia:'📷', motorista:'🚗' };
+
+    // ── Login ───────────────────────────────────────────────
+    document.getElementById('campo-token').addEventListener('keydown', e => {
+      if (e.key === 'Enter') fazerLogin();
+    });
+
+    async function fazerLogin() {
+      const token = document.getElementById('campo-token').value.trim();
+      if (!token) return;
+      try {
+        const r = await chamarGAS({ acao: 'buscarAgendamentos', token, data: _hoje() });
+        if (r.ok === false) throw new Error(r.erro);
+        TOKEN = token;
+        sessionStorage.setItem('admin_token', token);
+        document.getElementById('tela-login').style.display  = 'none';
+        document.getElementById('app-admin').style.display   = '';
+        carregarTudo();
+      } catch (_) {
+        const el = document.getElementById('login-erro');
+        el.style.display = 'block';
+        setTimeout(() => el.style.display = 'none', 3000);
+      }
+    }
+
+    function sair() {
+      TOKEN = '';
+      sessionStorage.removeItem('admin_token');
+      location.reload();
+    }
+
+    // Auto-login se token salvo na sessão
+    window.addEventListener('load', () => {
+      const t = sessionStorage.getItem('admin_token');
+      if (t) { document.getElementById('campo-token').value = t; fazerLogin(); }
+    });
+
+    // ── Navegação ────────────────────────────────────────────
+    function irPara(sec, btn) {
+      document.querySelectorAll('.secao-admin').forEach(s => s.classList.remove('visivel'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('ativo'));
+      document.getElementById('sec-' + sec).classList.add('visivel');
+      btn.classList.add('ativo');
+      if (sec === 'servicos')  carregarServicos();
+      if (sec === 'bloqueios') carregarBloqueios();
+    }
+
+    function carregarTudo() {
+      carregarAgendamentos();
+    }
+
+    // ── Agendamentos ─────────────────────────────────────────
+    async function carregarAgendamentos() {
+      const data  = document.getElementById('filtro-data').value || _hoje();
+      document.getElementById('filtro-data').value = data;
+      const lista = document.getElementById('lista-agendamentos');
+      lista.innerHTML = '<div class="vazio">Carregando...</div>';
+      try {
+        const r = await chamarGAS({ acao: 'buscarAgendamentos', token: TOKEN, data });
+        todosAg = r.agendamentos || [];
+        renderizarAgendamentos();
+      } catch (_) {
+        lista.innerHTML = '<div class="vazio" style="color:var(--cor-erro)">Erro ao carregar.</div>';
+      }
+    }
+
+    function filtrarStatus(status, btn) {
+      statusFiltro = status;
+      document.querySelectorAll('.filtro-btn').forEach(b => b.classList.remove('ativo'));
+      btn.classList.add('ativo');
+      renderizarAgendamentos();
+    }
+
+    function renderizarAgendamentos() {
+      const lista = document.getElementById('lista-agendamentos');
+      const filtrado = statusFiltro ? todosAg.filter(a => a.status === statusFiltro) : todosAg;
+      if (!filtrado.length) {
+        lista.innerHTML = '<div class="vazio">Nenhum agendamento para este dia.</div>';
+        return;
+      }
+      lista.innerHTML = filtrado.map(a => cardAgendamento(a)).join('');
+    }
+
+    function cardAgendamento(a) {
+      const cfg    = window._configCache && window._configCache[a.servico];
+      const tempoEst = cfg ? (Number(cfg.media_minutos)>0 ? Number(cfg.media_minutos) : Number(cfg.tempo_estimado_min)) : 60;
+      const horFim = calcularFim(a.hora_agendada, tempoEst);
+      const statusLabel = { agendado:'Agendado', confirmado:'Confirmado', em_andamento:'Em andamento',
+        concluido:'Concluído', cancelado:'Cancelado' }[a.status] || a.status;
+      const icone  = ICONES[a.servico] || '📋';
+      const msgWpp = encodeURIComponent(
+        `Olá ${a.cliente_nome}! 👋\n` +
+        `Lembrete do seu agendamento:\n\n` +
+        `${icone} ${a.servico === 'manutencao' ? 'Manutenção de Computadores' : a.servico === 'fotografia' ? 'Fotografia' : 'Motorista Particular'}\n` +
+        `📅 Hoje às ${a.hora_agendada} → término previsto ~${horFim}\n\n` +
+        `Você confirma a presença? Por favor, responda esta mensagem. Obrigado! 😊`
+      );
+
+      return `<div class="ag-card">
+        <div class="ag-card__topo">
+          <div>
+            <div class="ag-card__nome">${icone} ${_esc(a.cliente_nome)}</div>
+            <div class="ag-card__sub">${a.hora_agendada} → <strong>~${horFim}</strong>
+              &nbsp;·&nbsp; ${_esc(a.servico === 'manutencao' ? 'Manutenção' : a.servico === 'fotografia' ? 'Fotografia' : 'Motorista')}</div>
+            ${a.observacoes ? `<div class="ag-card__sub" style="margin-top:4px">📝 ${_esc(a.observacoes)}</div>` : ''}
+          </div>
+          <span class="badge-status badge-status--${a.status}">${statusLabel}</span>
+        </div>
+        <div class="ag-card__sub">📱 ${_esc(a.cliente_whatsapp)}
+          ${a.avaliacao_nota ? ` &nbsp;·&nbsp; ⭐ ${a.avaliacao_nota}` : ''}
+          ${a.lembrete_enviado === true || a.lembrete_enviado === 'TRUE' ? ' &nbsp;·&nbsp; ✉️ Lembrete enviado' : ''}
+        </div>
+        <div class="ag-card__acoes">
+          <a class="btn-wa" href="https://wa.me/${CONFIG.WHATSAPP.replace('55','55')}?text=${msgWpp.replace('55','')}"
+             href="https://wa.me/${a.cliente_whatsapp}?text=${msgWpp}" target="_blank">💬 Lembrar</a>
+          ${a.status === 'agendado' || a.status === 'confirmado'
+            ? `<button class="btn-ini" onclick="iniciar('${a.id}')">▶ Iniciar</button>` : ''}
+          ${a.status === 'em_andamento'
+            ? `<button class="btn-fim" onclick="finalizar('${a.id}')">■ Finalizar</button>` : ''}
+          ${a.status !== 'concluido' && a.status !== 'cancelado'
+            ? `<button class="btn-canc" onclick="cancelar('${a.id}')">✕ Cancelar</button>` : ''}
+        </div>
+      </div>`;
+    }
+
+    async function iniciar(id) {
+      if (!confirm('Iniciar atendimento agora?')) return;
+      try {
+        const r = await chamarGAS({ acao: 'iniciarServico', token: TOKEN, id });
+        if (!r.ok) throw new Error(r.erro);
+        _msgOk('ag', `Iniciado! Tempo estimado: ${r.tempo_estimado_min} min.`);
+        carregarAgendamentos();
+      } catch (e) { alert(e.message); }
+    }
+
+    async function finalizar(id) {
+      if (!confirm('Finalizar atendimento?')) return;
+      try {
+        const r = await chamarGAS({ acao: 'finalizarServico', token: TOKEN, id });
+        if (!r.ok) throw new Error(r.erro);
+        _msgOk('ag', `Concluído em ${r.duracao_minutos} min. Total: R$ ${Number(r.valor_final).toFixed(2)}.`);
+        carregarAgendamentos();
+      } catch (e) { alert(e.message); }
+    }
+
+    async function cancelar(id) {
+      if (!confirm('Cancelar este agendamento?')) return;
+      try {
+        const r = await chamarGAS({ acao: 'cancelarServico', token: TOKEN, id });
+        if (!r.ok) throw new Error(r.erro);
+        _msgOk('ag', 'Agendamento cancelado.');
+        carregarAgendamentos();
+      } catch (e) { alert(e.message); }
+    }
+
+    // ── Serviços ─────────────────────────────────────────────
+    async function carregarServicos() {
+      const lista = document.getElementById('lista-servicos');
+      lista.innerHTML = '<div class="vazio">Carregando...</div>';
+      try {
+        const r = await chamarGAS({ acao: 'obterConfig', token: TOKEN });
+        const servicos = r.servicos || [];
+        window._configCache = Object.fromEntries(servicos.map(s => [s.servico, s]));
+        lista.innerHTML = servicos.map(s => {
+          const ativo = s.ativo === true || s.ativo === 'TRUE' || s.ativo === '';
+          const icone = ICONES[s.servico] || '📋';
+          const tempoEst = Number(s.media_minutos)>0 ? Number(s.media_minutos) : Number(s.tempo_estimado_min);
+          return `<div class="toggle-row">
+            <div class="toggle-info">
+              <strong>${icone} ${_esc(s.nome_exibicao)}</strong>
+              <span>R$ ${Number(s.valor_base).toFixed(2)} · ${tempoEst} min estimado
+                ${Number(s.total_execucoes)>0 ? ` (${s.total_execucoes} execuções reais)` : ''}</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" ${ativo ? 'checked' : ''}
+                onchange="toggleServico('${s.servico}', this.checked)">
+              <span class="slider"></span>
+            </label>
+          </div>`;
+        }).join('') || '<div class="vazio">Nenhum serviço encontrado.</div>';
+      } catch (_) {
+        lista.innerHTML = '<div class="vazio" style="color:var(--cor-erro)">Erro ao carregar.</div>';
+      }
+    }
+
+    async function toggleServico(servico, ativo) {
+      try {
+        const r = await chamarGAS({ acao: 'toggleServico', token: TOKEN, servico, ativo: String(ativo) });
+        if (!r.ok) throw new Error(r.erro);
+      } catch (e) { alert(e.message); carregarServicos(); }
+    }
+
+    // ── Bloqueios ────────────────────────────────────────────
+    async function carregarBloqueios() {
+      const lista = document.getElementById('lista-bloqueios');
+      lista.innerHTML = '<div class="vazio">Carregando...</div>';
+      try {
+        const r = await chamarGAS({ acao: 'listarBloqueios', token: TOKEN });
+        const bl = r.bloqueios || [];
+        lista.innerHTML = bl.length ? bl.map(b => `
+          <div class="bloqueio-item">
+            <div>
+              <div class="bloqueio-datas">
+                ${b.data_inicio === b.data_fim ? _formatarData(b.data_inicio) : `${_formatarData(b.data_inicio)} → ${_formatarData(b.data_fim)}`}
+              </div>
+              ${b.motivo ? `<div class="bloqueio-motivo">${_esc(b.motivo)}</div>` : ''}
+            </div>
+            <button class="btn-remover" onclick="removerBloqueio('${b.id}')">Remover</button>
+          </div>`).join('') : '<div class="vazio">Nenhum bloqueio cadastrado.</div>';
+      } catch (_) {
+        lista.innerHTML = '<div class="vazio" style="color:var(--cor-erro)">Erro ao carregar.</div>';
+      }
+    }
+
+    async function adicionarBloqueio() {
+      const inicio = document.getElementById('bl-inicio').value;
+      const fim    = document.getElementById('bl-fim').value;
+      const motivo = document.getElementById('bl-motivo').value.trim();
+      if (!inicio || !fim) return _msgErroBl('Preencha as datas de início e fim.');
+      if (inicio > fim)    return _msgErroBl('A data de início deve ser anterior ao fim.');
+      try {
+        const r = await chamarGAS({ acao: 'bloquearDatas', token: TOKEN, data_inicio: inicio, data_fim: fim, motivo });
+        if (!r.ok) throw new Error(r.erro);
+        document.getElementById('bl-inicio').value = '';
+        document.getElementById('bl-fim').value    = '';
+        document.getElementById('bl-motivo').value = '';
+        _msgOkBl('Período bloqueado com sucesso!');
+        carregarBloqueios();
+      } catch (e) { _msgErroBl(e.message); }
+    }
+
+    async function removerBloqueio(id) {
+      if (!confirm('Remover este bloqueio?')) return;
+      try {
+        const r = await chamarGAS({ acao: 'removerBloqueio', token: TOKEN, id });
+        if (!r.ok) throw new Error(r.erro);
+        carregarBloqueios();
+      } catch (e) { alert(e.message); }
+    }
+
+    // ── Helpers ──────────────────────────────────────────────
+    function calcularFim(hora, min) {
+      const [h, m] = hora.split(':').map(Number);
+      const total = h * 60 + m + Number(min);
+      return `${String(Math.floor(total/60)).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`;
+    }
+
+    function _hoje() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function _formatarData(iso) {
+      if (!iso) return '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function _esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    function _msgOk(id, txt)      { const e=document.getElementById('msg-'+id); e.textContent=txt; e.style.display='block'; setTimeout(()=>e.style.display='none',4000); }
+    function _msgOkBl(txt)        { const e=document.getElementById('bl-msg-ok');   e.textContent=txt; e.style.display='block'; document.getElementById('bl-msg-erro').style.display='none'; setTimeout(()=>e.style.display='none',4000); }
+    function _msgErroBl(txt)      { const e=document.getElementById('bl-msg-erro'); e.textContent=txt; e.style.display='block'; document.getElementById('bl-msg-ok').style.display='none'; }
+
+    // Data mínima nos campos de bloqueio = hoje
+    const hoje = _hoje();
+    document.getElementById('bl-inicio').min = hoje;
+    document.getElementById('bl-fim').min    = hoje;
+    document.getElementById('bl-inicio').addEventListener('change', function() {
+      document.getElementById('bl-fim').min = this.value;
+    });
+  </script>
+
+</body>
+</html>
