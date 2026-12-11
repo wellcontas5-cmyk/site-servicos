@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <title>Wellington — Foto de perfil</title>
+  <!-- Fundo -->
+  <circle cx="48" cy="48" r="48" fill="#1A3A5C"/>
+
+  <!-- Silhueta de pessoa — cabeça -->
+  <circle cx="48" cy="36" r="16" fill="rgba(255,255,255,0.90)"/>
+
+  <!-- Silhueta de pessoa — corpo/ombros -->
+  <path d="M 12 90 Q 12 64 48 64 Q 84 64 84 90 Z" fill="rgba(255,255,255,0.90)"/>
+
+  <!-- Detalhe laranja — crachá/ferramenta -->
+  <rect x="38" y="52" width="20" height="6" rx="3" fill="#E8600A"/>
+</svg>

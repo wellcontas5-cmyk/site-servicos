@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <title>Wellington Serviços — Logo</title>
+  <!-- Fundo círculo azul-escuro -->
+  <circle cx="100" cy="100" r="100" fill="#1A3A5C"/>
+
+  <!-- Acento laranja — arco superior -->
+  <path d="M 38 68 A 68 68 0 0 1 162 68" fill="none" stroke="#E8600A" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- Letra W branca -->
+  <text
+    x="100" y="128"
+    font-family="'Segoe UI', Arial, sans-serif"
+    font-size="82"
+    font-weight="800"
+    fill="#FFFFFF"
+    text-anchor="middle"
+    dominant-baseline="auto"
+    letter-spacing="-4"
+  >W</text>
+
+  <!-- Ponto laranja embaixo — detalhe de marca -->
+  <circle cx="100" cy="158" r="7" fill="#E8600A"/>
+</svg>
