@@ -18,17 +18,19 @@
     .admin-header {
       background: var(--cor-primaria);
       color: #fff;
-      padding: 16px;
+      padding: 14px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
-    .admin-header h1 { font-size: 1.1rem; margin: 0; }
+    .admin-header h1 { font-size: 1rem; margin: 0; }
+    .admin-header__acoes { display: flex; gap: 6px; align-items: center; }
     .admin-nav {
       display: flex;
       gap: 4px;
       overflow-x: auto;
-      padding: 12px 16px;
+      padding: 10px 16px;
       background: var(--cor-card);
       border-bottom: 1px solid var(--cor-borda);
     }
@@ -36,7 +38,7 @@
       padding: 8px 14px;
       border: 1.5px solid var(--cor-borda);
       border-radius: 20px;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 600;
       white-space: nowrap;
       background: transparent;
@@ -47,9 +49,9 @@
     .nav-btn.ativo { background: var(--cor-primaria); color: #fff; border-color: var(--cor-primaria); }
 
     /* ── Seções ── */
-    .secao-admin { display: none; padding: 20px 16px 80px; }
+    .secao-admin { display: none; padding: 16px 16px 80px; }
     .secao-admin.visivel { display: block; }
-    .titulo-secao { font-size: 1.1rem; font-weight: 700; margin: 0 0 16px; }
+    .titulo-secao { font-size: 1.05rem; font-weight: 700; margin: 0 0 14px; }
 
     /* ── Login ── */
     .login-wrap {
@@ -158,6 +160,57 @@
     .ag-card__acoes .btn-fim  { border-color: var(--cor-acento); color: var(--cor-acento); }
     .ag-card__acoes .btn-canc { border-color: var(--cor-erro); color: var(--cor-erro); }
 
+    /* Seção pagamento / notas dentro do card */
+    .ag-pagamento {
+      margin-top: 10px;
+      border-top: 1px solid var(--cor-borda);
+      padding-top: 10px;
+    }
+    .ag-pagamento__titulo {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--cor-texto-suave);
+      margin-bottom: 8px;
+    }
+    .ag-pagamento__linha {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+    .ag-pagamento__linha select,
+    .ag-pagamento__linha input[type="number"] {
+      padding: 8px 10px;
+      border: 1.5px solid var(--cor-borda);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      background: var(--cor-card);
+      color: var(--cor-texto);
+      flex: 1;
+      min-width: 120px;
+    }
+    .ag-pagamento__notas {
+      width: 100%;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border: 1.5px solid var(--cor-borda);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-family: var(--fonte);
+      background: var(--cor-card);
+      color: var(--cor-texto);
+      resize: vertical;
+      min-height: 60px;
+      box-sizing: border-box;
+    }
+    .ag-pagamento__salvo {
+      font-size: 0.82rem;
+      color: #1A7A4A;
+      margin-top: 6px;
+    }
+
     /* Status badge */
     .badge-status {
       display: inline-block;
@@ -174,7 +227,7 @@
     .badge-status--concluido   { background: #d4edda; color: #155724; }
     .badge-status--cancelado   { background: #f8d7da; color: #721c24; }
 
-    /* Filtros */
+    /* Filtros de status */
     .filtros { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; }
     .filtro-btn {
       padding: 6px 12px; border-radius: 20px; font-size: 0.82rem; font-weight: 600;
@@ -183,28 +236,99 @@
     }
     .filtro-btn.ativo { background: var(--cor-primaria); color: #fff; border-color: var(--cor-primaria); }
 
+    /* Linha de filtros avançados */
+    .filtros-avancados {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .filtros-avancados select {
+      flex: 1;
+      min-width: 110px;
+      padding: 9px 10px;
+      border: 1.5px solid var(--cor-borda);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      background: var(--cor-card);
+      color: var(--cor-texto);
+    }
+
     /* Helpers */
     .vazio { text-align: center; color: var(--cor-texto-suave); padding: 32px 0; font-size: 0.9rem; }
     .msg { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; display: none; }
     .msg--ok   { background: #EBF7F0; color: #1A7A4A; }
     .msg--erro { background: rgba(192,57,43,0.1); color: var(--cor-erro); }
 
-    /* Formulário bloqueio */
+    /* Formulário genérico */
     .form-grupo { margin-bottom: 14px; }
     .form-grupo label { display: block; font-size: 0.82rem; font-weight: 600;
       text-transform: uppercase; letter-spacing: .04em; color: var(--cor-texto-suave); margin-bottom: 5px; }
-    .form-grupo input, .form-grupo textarea {
+    .form-grupo input, .form-grupo textarea, .form-grupo select {
       width: 100%; padding: 12px 14px; border: 1.5px solid var(--cor-borda);
       border-radius: var(--raio); font-size: 0.95rem; font-family: var(--fonte);
       background: var(--cor-card); color: var(--cor-texto); box-sizing: border-box;
     }
-    .form-grupo input:focus, .form-grupo textarea:focus {
+    .form-grupo input:focus, .form-grupo textarea:focus, .form-grupo select:focus {
       outline: none; border-color: var(--cor-primaria);
     }
 
-    /* Tempo estimado na tela agendamentos */
+    /* ── Modal de cancelamento ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 1000;
+      align-items: flex-end;
+    }
+    .modal-overlay.aberto { display: flex; }
+    .modal-box {
+      background: var(--cor-card);
+      width: 100%;
+      border-radius: 20px 20px 0 0;
+      padding: 24px 20px 32px;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .modal-box h3 { margin: 0 0 16px; font-size: 1.1rem; }
+    .modal-acoes { display: flex; gap: 8px; margin-top: 16px; }
+    .modal-acoes button { flex: 1; padding: 12px; border-radius: 10px; font-size: 0.9rem;
+      font-weight: 600; cursor: pointer; border: none; }
+    .btn-modal-sec { background: var(--cor-borda); color: var(--cor-texto); }
+    .btn-modal-pri { background: var(--cor-acento); color: #fff; }
+    .btn-modal-danger { background: var(--cor-erro); color: #fff; }
+
+    /* ── Configurações ── */
+    .config-bloco { margin-bottom: 24px; }
+    .config-bloco h3 { font-size: 0.95rem; font-weight: 700; margin: 0 0 12px;
+      padding-bottom: 8px; border-bottom: 1px solid var(--cor-borda); }
+    .btn-site-link {
+      display: flex; align-items: center; gap: 8px;
+      padding: 14px 16px; border: 1.5px solid var(--cor-borda);
+      border-radius: var(--raio); text-decoration: none;
+      color: var(--cor-texto); font-weight: 600; font-size: 0.95rem;
+      background: var(--cor-card);
+    }
+    .btn-site-link:hover { border-color: var(--cor-primaria); }
+
+    /* Tempo estimado */
     .ag-tempo { font-size: 0.82rem; color: var(--cor-texto-suave); margin-top: 4px; }
     .ag-tempo strong { color: var(--cor-acento); }
+
+    /* Botão cabeçalho admin */
+    .btn-hdr {
+      background: rgba(255,255,255,.18);
+      border: none;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      display: inline-block;
+    }
   </style>
 </head>
 <body>
@@ -231,40 +355,72 @@
 
     <header class="admin-header">
       <div>
-        <div style="font-size:.8rem; opacity:.7;">Painel Admin</div>
+        <div style="font-size:.75rem; opacity:.7;">Painel Admin</div>
         <h1>Wellington Andrade</h1>
       </div>
-      <button onclick="sair()" style="background:rgba(255,255,255,.15); border:none; color:#fff;
-        padding:6px 12px; border-radius:8px; font-size:.85rem; cursor:pointer;">Sair</button>
+      <div class="admin-header__acoes">
+        <a class="btn-hdr" href="index.html" target="_blank" title="Ver site como cliente">👁️ Site</a>
+        <button onclick="sair()" class="btn-hdr">Sair</button>
+      </div>
     </header>
 
     <nav class="admin-nav">
       <button class="nav-btn ativo" onclick="irPara('agendamentos', this)">📅 Agendamentos</button>
       <button class="nav-btn" onclick="irPara('servicos', this)">🛠️ Serviços</button>
-      <button class="nav-btn" onclick="irPara('bloqueios', this)">🚫 Datas bloqueadas</button>
+      <button class="nav-btn" onclick="irPara('bloqueios', this)">🚫 Bloqueios</button>
+      <button class="nav-btn" onclick="irPara('configuracoes', this)">⚙️ Config</button>
     </nav>
 
     <!-- ── ABA: AGENDAMENTOS ───────────────────────────────── -->
     <section class="secao-admin visivel" id="sec-agendamentos">
       <div class="titulo-secao">Agendamentos</div>
 
-      <div style="display:flex; gap:8px; margin-bottom:12px; align-items:center;">
+      <!-- Filtro por dia -->
+      <div style="display:flex; gap:8px; margin-bottom:10px; align-items:center;">
         <input type="date" id="filtro-data" style="flex:1; padding:10px 12px; border:1.5px solid
           var(--cor-borda); border-radius:var(--raio); font-size:.9rem; background:var(--cor-card);
           color:var(--cor-texto);">
-        <button class="btn btn--secundario" onclick="carregarAgendamentos()"
+        <button class="btn btn--secundario" onclick="buscarHoje()"
           style="padding:10px 14px; white-space:nowrap;">Hoje</button>
       </div>
 
+      <!-- Filtros avançados: mês / ano / serviço -->
+      <div class="filtros-avancados">
+        <select id="filtro-mes">
+          <option value="">— Mês —</option>
+          <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+          <option value="3">Março</option><option value="4">Abril</option>
+          <option value="5">Maio</option><option value="6">Junho</option>
+          <option value="7">Julho</option><option value="8">Agosto</option>
+          <option value="9">Setembro</option><option value="10">Outubro</option>
+          <option value="11">Novembro</option><option value="12">Dezembro</option>
+        </select>
+        <select id="filtro-ano">
+          <option value="">— Ano —</option>
+          <option value="2024">2024</option><option value="2025">2025</option>
+          <option value="2026">2026</option><option value="2027">2027</option>
+        </select>
+        <select id="filtro-servico">
+          <option value="">Todos os serviços</option>
+          <option value="manutencao">🖥️ Manutenção</option>
+          <option value="fotografia">📷 Fotografia</option>
+          <option value="motorista">🚗 Motorista</option>
+        </select>
+        <button class="btn btn--primario" onclick="buscarPorFiltros()"
+          style="padding:10px 16px; white-space:nowrap;">Buscar</button>
+      </div>
+
+      <!-- Filtros de status -->
       <div class="filtros" id="filtros-status">
         <button class="filtro-btn ativo" onclick="filtrarStatus('', this)">Todos</button>
         <button class="filtro-btn" onclick="filtrarStatus('agendado', this)">Agendado</button>
         <button class="filtro-btn" onclick="filtrarStatus('confirmado', this)">Confirmado</button>
-        <button class="filtro-btn" onclick="filtrarStatus('em_andamento', this)">Em andamento</button>
+        <button class="filtro-btn" onclick="filtrarStatus('em_andamento', this)">Andamento</button>
         <button class="filtro-btn" onclick="filtrarStatus('concluido', this)">Concluído</button>
+        <button class="filtro-btn" onclick="filtrarStatus('cancelado', this)">Cancelado</button>
       </div>
 
-      <div class="msg msg--ok"   id="msg-ag"></div>
+      <div class="msg msg--ok" id="msg-ag"></div>
       <div id="lista-agendamentos"><div class="vazio">Carregando...</div></div>
     </section>
 
@@ -275,7 +431,7 @@
         <div class="vazio">Carregando...</div>
       </div>
       <p style="font-size:.82rem; color:var(--cor-texto-suave); margin-top:12px;">
-        Desativar um serviço impede novos agendamentos — os já existentes não são afetados.
+        Desativar impede novos agendamentos — os já existentes não são afetados.
       </p>
     </section>
 
@@ -308,7 +464,98 @@
       </div>
     </section>
 
+    <!-- ── ABA: CONFIGURAÇÕES ─────────────────────────────── -->
+    <section class="secao-admin" id="sec-configuracoes">
+      <div class="titulo-secao">Configurações</div>
+
+      <!-- Ver site como usuário -->
+      <div class="config-bloco">
+        <h3>👁️ Modo usuário</h3>
+        <a class="btn-site-link" href="index.html" target="_blank">
+          <span style="font-size:1.2rem;">🌐</span>
+          <div>
+            <div>Abrir site como cliente</div>
+            <div style="font-size:.8rem; font-weight:400; color:var(--cor-texto-suave);">Abre em nova aba</div>
+          </div>
+        </a>
+        <a class="btn-site-link" href="agendar.html" target="_blank" style="margin-top:8px;">
+          <span style="font-size:1.2rem;">📅</span>
+          <div>
+            <div>Testar página de agendamento</div>
+            <div style="font-size:.8rem; font-weight:400; color:var(--cor-texto-suave);">Abre em nova aba</div>
+          </div>
+        </a>
+      </div>
+
+      <!-- Trocar senha -->
+      <div class="config-bloco">
+        <h3>🔑 Trocar senha de acesso</h3>
+        <div class="card">
+          <div class="form-grupo">
+            <label>Nova senha</label>
+            <input type="password" id="cfg-senha-nova" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+          </div>
+          <div class="form-grupo">
+            <label>Confirmar nova senha</label>
+            <input type="password" id="cfg-senha-conf" placeholder="Repita a nova senha" autocomplete="new-password">
+          </div>
+          <div class="msg msg--ok"   id="cfg-msg-ok"></div>
+          <div class="msg msg--erro" id="cfg-msg-erro"></div>
+          <button class="btn btn--primario" style="width:100%;" onclick="mudarSenha()">
+            Salvar nova senha
+          </button>
+          <p style="font-size:.82rem; color:var(--cor-texto-suave); margin:10px 0 0;">
+            A senha fica salva na planilha — sem precisar redeploy.
+          </p>
+        </div>
+      </div>
+    </section>
+
   </div><!-- /app-admin -->
+
+  <!-- ── MODAL DE CANCELAMENTO ──────────────────────────────── -->
+  <div id="modal-cancelar" class="modal-overlay" onclick="if(event.target===this)fecharModal()">
+    <div class="modal-box">
+      <h3>❌ Cancelar agendamento</h3>
+      <input type="hidden" id="modal-cancel-id">
+
+      <div class="form-grupo">
+        <label>Motivo</label>
+        <select id="modal-motivo-sel" onchange="toggleMotivoCustom()">
+          <option value="Imprevisto pessoal">Imprevisto pessoal</option>
+          <option value="Problema no veículo">Problema no veículo</option>
+          <option value="Urgência familiar">Urgência familiar</option>
+          <option value="Reagendamento necessário">Reagendamento necessário</option>
+          <option value="Mau tempo / condições adversas">Mau tempo / condições adversas</option>
+          <option value="outro">Outro (descrever)...</option>
+        </select>
+      </div>
+      <div class="form-grupo" id="motivo-custom-grupo" style="display:none;">
+        <label>Descreva o motivo</label>
+        <input type="text" id="modal-motivo-custom" placeholder="ex: Carro na oficina...">
+      </div>
+
+      <div class="form-grupo">
+        <label>Oferecer desconto na próxima visita?</label>
+        <select id="modal-desconto">
+          <option value="0">Sem desconto</option>
+          <option value="10">10% de desconto</option>
+          <option value="15">15% de desconto</option>
+          <option value="20">20% de desconto</option>
+          <option value="25">25% de desconto</option>
+          <option value="50">50% de desconto</option>
+        </select>
+      </div>
+
+      <div id="modal-email-aviso" style="font-size:.82rem; color:var(--cor-texto-suave); margin-bottom:8px;"></div>
+
+      <div class="modal-acoes">
+        <button class="btn-modal-sec" onclick="fecharModal()">Voltar</button>
+        <button class="btn-modal-pri" onclick="confirmarCancelar(false)">Cancelar (sem e-mail)</button>
+        <button class="btn-modal-danger" id="btn-modal-com-email" onclick="confirmarCancelar(true)">Cancelar + notificar</button>
+      </div>
+    </div>
+  </div>
 
   <script src="js/config.js"></script>
   <script>
@@ -317,6 +564,7 @@
     let statusFiltro = '';
     let todosAg      = [];
     const ICONES = { manutencao:'🖥️', fotografia:'📷', motorista:'🚗' };
+    const NOMES  = { manutencao:'Manutenção', fotografia:'Fotografia', motorista:'Motorista' };
 
     // ── Login ───────────────────────────────────────────────
     document.getElementById('campo-token').addEventListener('keydown', e => {
@@ -347,10 +595,17 @@
       location.reload();
     }
 
-    // Auto-login se token salvo na sessão
     window.addEventListener('load', () => {
       const t = sessionStorage.getItem('admin_token');
       if (t) { document.getElementById('campo-token').value = t; fazerLogin(); }
+
+      // Data mínima nos bloqueios = hoje
+      const h = _hoje();
+      document.getElementById('bl-inicio').min = h;
+      document.getElementById('bl-fim').min    = h;
+      document.getElementById('bl-inicio').addEventListener('change', function() {
+        document.getElementById('bl-fim').min = this.value;
+      });
     });
 
     // ── Navegação ────────────────────────────────────────────
@@ -359,22 +614,45 @@
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('ativo'));
       document.getElementById('sec-' + sec).classList.add('visivel');
       btn.classList.add('ativo');
-      if (sec === 'servicos')  carregarServicos();
-      if (sec === 'bloqueios') carregarBloqueios();
+      if (sec === 'servicos')      carregarServicos();
+      if (sec === 'bloqueios')     carregarBloqueios();
     }
 
     function carregarTudo() {
-      carregarAgendamentos();
+      buscarHoje();
     }
 
     // ── Agendamentos ─────────────────────────────────────────
-    async function carregarAgendamentos() {
-      const data  = document.getElementById('filtro-data').value || _hoje();
-      document.getElementById('filtro-data').value = data;
+    function buscarHoje() {
+      document.getElementById('filtro-data').value = _hoje();
+      document.getElementById('filtro-mes').value  = '';
+      document.getElementById('filtro-ano').value  = '';
+      carregarAgendamentos({ data: _hoje() });
+    }
+
+    function buscarPorFiltros() {
+      const mes     = document.getElementById('filtro-mes').value;
+      const ano     = document.getElementById('filtro-ano').value;
+      const servico = document.getElementById('filtro-servico').value;
+      const data    = document.getElementById('filtro-data').value;
+
+      const params = { token: TOKEN };
+      if (mes && ano) {
+        params.mes = mes;
+        params.ano = ano;
+        document.getElementById('filtro-data').value = '';
+      } else if (data) {
+        params.data = data;
+      }
+      if (servico) params.servico = servico;
+      carregarAgendamentos(params);
+    }
+
+    async function carregarAgendamentos(params) {
       const lista = document.getElementById('lista-agendamentos');
       lista.innerHTML = '<div class="vazio">Carregando...</div>';
       try {
-        const r = await chamarGAS({ acao: 'buscarAgendamentos', token: TOKEN, data });
+        const r = await chamarGAS({ acao: 'buscarAgendamentos', token: TOKEN, ...params });
         todosAg = r.agendamentos || [];
         renderizarAgendamentos();
       } catch (_) {
@@ -390,53 +668,102 @@
     }
 
     function renderizarAgendamentos() {
-      const lista = document.getElementById('lista-agendamentos');
+      const lista    = document.getElementById('lista-agendamentos');
       const filtrado = statusFiltro ? todosAg.filter(a => a.status === statusFiltro) : todosAg;
       if (!filtrado.length) {
-        lista.innerHTML = '<div class="vazio">Nenhum agendamento para este dia.</div>';
+        lista.innerHTML = '<div class="vazio">Nenhum agendamento encontrado.</div>';
         return;
       }
       lista.innerHTML = filtrado.map(a => cardAgendamento(a)).join('');
     }
 
     function cardAgendamento(a) {
-      const cfg    = window._configCache && window._configCache[a.servico];
+      const cfg      = window._configCache && window._configCache[a.servico];
       const tempoEst = cfg ? (Number(cfg.media_minutos)>0 ? Number(cfg.media_minutos) : Number(cfg.tempo_estimado_min)) : 60;
-      const horFim = calcularFim(a.hora_agendada, tempoEst);
-      const statusLabel = { agendado:'Agendado', confirmado:'Confirmado', em_andamento:'Em andamento',
-        concluido:'Concluído', cancelado:'Cancelado' }[a.status] || a.status;
-      const icone  = ICONES[a.servico] || '📋';
-      const msgWpp = encodeURIComponent(
-        `Olá ${a.cliente_nome}! 👋\n` +
-        `Lembrete do seu agendamento:\n\n` +
-        `${icone} ${a.servico === 'manutencao' ? 'Manutenção de Computadores' : a.servico === 'fotografia' ? 'Fotografia' : 'Motorista Particular'}\n` +
-        `📅 Hoje às ${a.hora_agendada} → término previsto ~${horFim}\n\n` +
-        `Você confirma a presença? Por favor, responda esta mensagem. Obrigado! 😊`
+      const horFim   = calcularFim(a.hora_agendada, tempoEst);
+      const labels   = { agendado:'Agendado', confirmado:'Confirmado', em_andamento:'Em andamento',
+        concluido:'Concluído', cancelado:'Cancelado' };
+      const icone    = ICONES[a.servico] || '📋';
+      const msgWpp   = encodeURIComponent(
+        `Olá ${a.cliente_nome}! 👋\nLembrete do seu agendamento:\n\n`+
+        `${icone} ${NOMES[a.servico]||a.servico}\n`+
+        `📅 ${_formatarData(a.data_agendada)} às ${a.hora_agendada} → término ~${horFim}\n\n`+
+        `Você confirma a presença? Por favor, responda. Obrigado! 😊`
       );
+
+      // Seção de pagamento (somente concluído)
+      let secPagamento = '';
+      if (a.status === 'concluido') {
+        const jaSalvo = a.forma_pagamento;
+        secPagamento = `
+          <div class="ag-pagamento">
+            <div class="ag-pagamento__titulo">💳 Pagamento${jaSalvo ? ' registrado' : ''}</div>
+            <div class="ag-pagamento__linha">
+              <select id="pag-forma-${a.id}" onchange="document.getElementById('pag-salvo-${a.id}').style.display='none'">
+                <option value="">Forma de pagamento</option>
+                <option value="Dinheiro"   ${a.forma_pagamento==='Dinheiro'  ?'selected':''}>Dinheiro</option>
+                <option value="PIX"        ${a.forma_pagamento==='PIX'       ?'selected':''}>PIX</option>
+                <option value="Débito"     ${a.forma_pagamento==='Débito'    ?'selected':''}>Cartão Débito</option>
+                <option value="Crédito"    ${a.forma_pagamento==='Crédito'   ?'selected':''}>Cartão Crédito</option>
+                <option value="Maquininha" ${a.forma_pagamento==='Maquininha'?'selected':''}>Maquininha</option>
+              </select>
+              <input type="number" id="pag-valor-${a.id}" placeholder="Valor R$"
+                value="${a.valor_pago || ''}" min="0" step="0.01" style="max-width:120px;"
+                oninput="document.getElementById('pag-salvo-${a.id}').style.display='none'">
+            </div>
+            <textarea class="ag-pagamento__notas" id="pag-notas-${a.id}"
+              placeholder="Notas admin (opcional)..."
+              oninput="document.getElementById('pag-salvo-${a.id}').style.display='none'">${_esc(a.notas_admin||'')}</textarea>
+            <div style="display:flex; gap:8px; align-items:center; margin-top:8px;">
+              <button onclick="salvarPagamento('${a.id}')" style="padding:7px 14px; border-radius:8px;
+                border:1.5px solid var(--cor-primaria); color:var(--cor-primaria); background:transparent;
+                font-size:.82rem; font-weight:600; cursor:pointer;">💾 Salvar</button>
+              <span class="ag-pagamento__salvo" id="pag-salvo-${a.id}" style="display:${jaSalvo?'inline':'none'}">
+                ✔ Salvo: ${a.forma_pagamento||''} ${a.valor_pago ? '· R$ '+Number(a.valor_pago).toFixed(2) : ''}
+              </span>
+            </div>
+          </div>`;
+      } else if (a.notas_admin) {
+        // Mostrar notas existentes em qualquer status
+        secPagamento = `<div class="ag-pagamento">
+          <div class="ag-pagamento__titulo">📝 Notas admin</div>
+          <div style="font-size:.88rem;">${_esc(a.notas_admin)}</div>
+        </div>`;
+      }
+
+      const duracaoReal = a.duracao_minutos
+        ? `<div class="ag-card__sub" style="color:var(--cor-acento)">⏱ ${_minParaHM(a.duracao_minutos)} · R$ ${Number(a.valor_final||0).toFixed(2)}</div>`
+        : '';
 
       return `<div class="ag-card">
         <div class="ag-card__topo">
           <div>
             <div class="ag-card__nome">${icone} ${_esc(a.cliente_nome)}</div>
-            <div class="ag-card__sub">${a.hora_agendada} → <strong>~${horFim}</strong>
-              &nbsp;·&nbsp; ${_esc(a.servico === 'manutencao' ? 'Manutenção' : a.servico === 'fotografia' ? 'Fotografia' : 'Motorista')}</div>
-            ${a.observacoes ? `<div class="ag-card__sub" style="margin-top:4px">📝 ${_esc(a.observacoes)}</div>` : ''}
+            <div class="ag-card__sub">
+              ${_formatarData(a.data_agendada)} · ${a.hora_agendada} → <strong>~${horFim}</strong>
+              &nbsp;·&nbsp; ${NOMES[a.servico]||a.servico}
+            </div>
+            ${a.subservico ? `<div class="ag-card__sub">↳ ${_esc(a.subservico)}</div>` : ''}
+            ${a.observacoes ? `<div class="ag-card__sub">📝 ${_esc(a.observacoes)}</div>` : ''}
+            ${duracaoReal}
           </div>
-          <span class="badge-status badge-status--${a.status}">${statusLabel}</span>
+          <span class="badge-status badge-status--${a.status}">${labels[a.status]||a.status}</span>
         </div>
         <div class="ag-card__sub">📱 ${_esc(a.cliente_whatsapp)}
+          ${a.cliente_email ? ` &nbsp;·&nbsp; ✉️ ${_esc(a.cliente_email)}` : ''}
           ${a.avaliacao_nota ? ` &nbsp;·&nbsp; ⭐ ${a.avaliacao_nota}` : ''}
           ${a.lembrete_enviado === true || a.lembrete_enviado === 'TRUE' ? ' &nbsp;·&nbsp; ✉️ Lembrete enviado' : ''}
+          ${a.codigo_desconto ? ` &nbsp;·&nbsp; 🏷️ ${_esc(a.codigo_desconto)}` : ''}
         </div>
+        ${secPagamento}
         <div class="ag-card__acoes">
-          <a class="btn-wa" href="https://wa.me/${CONFIG.WHATSAPP.replace('55','55')}?text=${msgWpp.replace('55','')}"
-             href="https://wa.me/${a.cliente_whatsapp}?text=${msgWpp}" target="_blank">💬 Lembrar</a>
+          <a class="btn-wa" href="https://wa.me/${a.cliente_whatsapp}?text=${msgWpp}" target="_blank">💬 Lembrar</a>
           ${a.status === 'agendado' || a.status === 'confirmado'
             ? `<button class="btn-ini" onclick="iniciar('${a.id}')">▶ Iniciar</button>` : ''}
           ${a.status === 'em_andamento'
             ? `<button class="btn-fim" onclick="finalizar('${a.id}')">■ Finalizar</button>` : ''}
           ${a.status !== 'concluido' && a.status !== 'cancelado'
-            ? `<button class="btn-canc" onclick="cancelar('${a.id}')">✕ Cancelar</button>` : ''}
+            ? `<button class="btn-canc" onclick="abrirCancelModal('${a.id}','${_esc(a.cliente_email||'')}')">✕ Cancelar</button>` : ''}
         </div>
       </div>`;
     }
@@ -447,7 +774,7 @@
         const r = await chamarGAS({ acao: 'iniciarServico', token: TOKEN, id });
         if (!r.ok) throw new Error(r.erro);
         _msgOk('ag', `Iniciado! Tempo estimado: ${r.tempo_estimado_min} min.`);
-        carregarAgendamentos();
+        buscarPorFiltros();
       } catch (e) { alert(e.message); }
     }
 
@@ -456,18 +783,69 @@
       try {
         const r = await chamarGAS({ acao: 'finalizarServico', token: TOKEN, id });
         if (!r.ok) throw new Error(r.erro);
-        _msgOk('ag', `Concluído em ${r.duracao_minutos} min. Total: R$ ${Number(r.valor_final).toFixed(2)}.`);
-        carregarAgendamentos();
+        _msgOk('ag', `Concluído em ${_minParaHM(r.duracao_minutos)}. Total: R$ ${Number(r.valor_final).toFixed(2)}.${r.cobrou_extra?' ⚠️ Cobrou hora extra.':''}`);
+        buscarPorFiltros();
       } catch (e) { alert(e.message); }
     }
 
-    async function cancelar(id) {
-      if (!confirm('Cancelar este agendamento?')) return;
+    async function salvarPagamento(id) {
+      const forma = document.getElementById('pag-forma-'+id).value;
+      const valor = document.getElementById('pag-valor-'+id).value;
+      const notas = document.getElementById('pag-notas-'+id).value;
       try {
-        const r = await chamarGAS({ acao: 'cancelarServico', token: TOKEN, id });
+        const r = await chamarGAS({ acao: 'registrarPagamento', token: TOKEN, id,
+          forma_pagamento: forma, valor_pago: valor, notas_admin: notas });
         if (!r.ok) throw new Error(r.erro);
-        _msgOk('ag', 'Agendamento cancelado.');
-        carregarAgendamentos();
+        const el = document.getElementById('pag-salvo-'+id);
+        el.textContent = `✔ Salvo: ${forma||'—'} ${valor ? '· R$ '+Number(valor).toFixed(2) : ''}`;
+        el.style.display = 'inline';
+      } catch (e) { alert('Erro ao salvar: ' + e.message); }
+    }
+
+    // ── Modal de cancelamento ─────────────────────────────────
+    function abrirCancelModal(id, email) {
+      document.getElementById('modal-cancel-id').value = id;
+      document.getElementById('modal-motivo-sel').value = 'Imprevisto pessoal';
+      document.getElementById('modal-desconto').value   = '0';
+      document.getElementById('motivo-custom-grupo').style.display = 'none';
+      const temEmail = email && email.includes('@');
+      document.getElementById('modal-email-aviso').textContent =
+        temEmail ? `✉️ Notificação será enviada para: ${email}` : '⚠️ Este cliente não tem e-mail cadastrado. Apenas cancelamento sem notificação.';
+      document.getElementById('btn-modal-com-email').style.display = temEmail ? '' : 'none';
+      document.getElementById('modal-cancelar').classList.add('aberto');
+    }
+
+    function fecharModal() {
+      document.getElementById('modal-cancelar').classList.remove('aberto');
+    }
+
+    function toggleMotivoCustom() {
+      const sel = document.getElementById('modal-motivo-sel').value;
+      document.getElementById('motivo-custom-grupo').style.display = sel === 'outro' ? '' : 'none';
+    }
+
+    async function confirmarCancelar(comNotificacao) {
+      const id      = document.getElementById('modal-cancel-id').value;
+      const selVal  = document.getElementById('modal-motivo-sel').value;
+      const motivo  = selVal === 'outro'
+        ? document.getElementById('modal-motivo-custom').value.trim() || 'Imprevisto'
+        : selVal;
+      const desconto = document.getElementById('modal-desconto').value;
+
+      fecharModal();
+      try {
+        let r;
+        if (comNotificacao) {
+          r = await chamarGAS({ acao: 'cancelarComNotificacao', token: TOKEN, id, motivo, desconto });
+        } else {
+          r = await chamarGAS({ acao: 'cancelarServico', token: TOKEN, id });
+        }
+        if (!r.ok) throw new Error(r.erro);
+        let msg = 'Agendamento cancelado.';
+        if (comNotificacao && r.notificado) msg += ' E-mail enviado ao cliente.';
+        if (r.codigo_desconto) msg += ` Cupom: ${r.codigo_desconto}`;
+        _msgOk('ag', msg);
+        buscarPorFiltros();
       } catch (e) { alert(e.message); }
     }
 
@@ -480,14 +858,14 @@
         const servicos = r.servicos || [];
         window._configCache = Object.fromEntries(servicos.map(s => [s.servico, s]));
         lista.innerHTML = servicos.map(s => {
-          const ativo = s.ativo === true || s.ativo === 'TRUE' || s.ativo === '';
-          const icone = ICONES[s.servico] || '📋';
+          const ativo    = s.ativo === true || s.ativo === 'TRUE' || s.ativo === '';
+          const icone    = ICONES[s.servico] || '📋';
           const tempoEst = Number(s.media_minutos)>0 ? Number(s.media_minutos) : Number(s.tempo_estimado_min);
           return `<div class="toggle-row">
             <div class="toggle-info">
               <strong>${icone} ${_esc(s.nome_exibicao)}</strong>
               <span>R$ ${Number(s.valor_base).toFixed(2)} · ${tempoEst} min estimado
-                ${Number(s.total_execucoes)>0 ? ` (${s.total_execucoes} execuções reais)` : ''}</span>
+                ${Number(s.total_execucoes)>0 ? ` (${s.total_execucoes} reais)` : ''}</span>
             </div>
             <label class="switch">
               <input type="checkbox" ${ativo ? 'checked' : ''}
@@ -556,11 +934,35 @@
       } catch (e) { alert(e.message); }
     }
 
+    // ── Configurações ────────────────────────────────────────
+    async function mudarSenha() {
+      const nova  = document.getElementById('cfg-senha-nova').value;
+      const conf  = document.getElementById('cfg-senha-conf').value;
+      if (!nova)       return _msgCfgErro('Digite a nova senha.');
+      if (nova !== conf) return _msgCfgErro('As senhas não conferem.');
+      if (nova.length < 6) return _msgCfgErro('Senha deve ter pelo menos 6 caracteres.');
+      try {
+        const r = await chamarGAS({ acao: 'mudarSenha', token: TOKEN, senha_nova: nova });
+        if (!r.ok) throw new Error(r.erro);
+        TOKEN = nova;
+        sessionStorage.setItem('admin_token', nova);
+        document.getElementById('cfg-senha-nova').value = '';
+        document.getElementById('cfg-senha-conf').value = '';
+        _msgCfgOk('Senha alterada! Use a nova senha no próximo login.');
+      } catch (e) { _msgCfgErro(e.message); }
+    }
+
     // ── Helpers ──────────────────────────────────────────────
     function calcularFim(hora, min) {
       const [h, m] = hora.split(':').map(Number);
       const total = h * 60 + m + Number(min);
       return `${String(Math.floor(total/60)).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`;
+    }
+
+    function _minParaHM(min) {
+      const h = Math.floor(Number(min)/60);
+      const m = Number(min)%60;
+      return h ? `${h}h${m>0?m+'min':''}` : `${m}min`;
     }
 
     function _hoje() {
@@ -576,17 +978,33 @@
 
     function _esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-    function _msgOk(id, txt)      { const e=document.getElementById('msg-'+id); e.textContent=txt; e.style.display='block'; setTimeout(()=>e.style.display='none',4000); }
-    function _msgOkBl(txt)        { const e=document.getElementById('bl-msg-ok');   e.textContent=txt; e.style.display='block'; document.getElementById('bl-msg-erro').style.display='none'; setTimeout(()=>e.style.display='none',4000); }
-    function _msgErroBl(txt)      { const e=document.getElementById('bl-msg-erro'); e.textContent=txt; e.style.display='block'; document.getElementById('bl-msg-ok').style.display='none'; }
-
-    // Data mínima nos campos de bloqueio = hoje
-    const hoje = _hoje();
-    document.getElementById('bl-inicio').min = hoje;
-    document.getElementById('bl-fim').min    = hoje;
-    document.getElementById('bl-inicio').addEventListener('change', function() {
-      document.getElementById('bl-fim').min = this.value;
-    });
+    function _msgOk(id, txt) {
+      const e = document.getElementById('msg-'+id);
+      e.textContent = txt; e.style.display = 'block';
+      setTimeout(() => e.style.display = 'none', 5000);
+    }
+    function _msgOkBl(txt) {
+      const e = document.getElementById('bl-msg-ok');
+      e.textContent = txt; e.style.display = 'block';
+      document.getElementById('bl-msg-erro').style.display = 'none';
+      setTimeout(() => e.style.display = 'none', 4000);
+    }
+    function _msgErroBl(txt) {
+      const e = document.getElementById('bl-msg-erro');
+      e.textContent = txt; e.style.display = 'block';
+      document.getElementById('bl-msg-ok').style.display = 'none';
+    }
+    function _msgCfgOk(txt)  {
+      const e = document.getElementById('cfg-msg-ok');
+      e.textContent = txt; e.style.display = 'block';
+      document.getElementById('cfg-msg-erro').style.display = 'none';
+      setTimeout(() => e.style.display = 'none', 5000);
+    }
+    function _msgCfgErro(txt) {
+      const e = document.getElementById('cfg-msg-erro');
+      e.textContent = txt; e.style.display = 'block';
+      document.getElementById('cfg-msg-ok').style.display = 'none';
+    }
   </script>
 
 </body>

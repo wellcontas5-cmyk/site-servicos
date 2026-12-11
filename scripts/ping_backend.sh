@@ -3,7 +3,7 @@
 # Uso: bash scripts/ping_backend.sh
 
 GAS_URL="https://script.google.com/macros/s/AKfycbxDXRkwEVOuaWK0GeV9vQ22t07b9QBDx28k2jxhapyAsxBbMnYsQ5n44XkbVNKrYbY/exec"
-VERSAO_ESPERADA="1.1.0"
+VERSAO_ESPERADA="1.4.0"
 
 echo "🔍 Pingando backend..."
 RESPOSTA=$(curl -sL "${GAS_URL}?acao=ping")

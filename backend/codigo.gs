@@ -1,11 +1,11 @@
 // ============================================================
-//  Site Serviços — Backend (Apps Script) v1.3.0
+//  Site Serviços — Backend (Apps Script) v1.4.0
 //  Após implantar, execute UMA VEZ manualmente: configurarLembrete()
 // ============================================================
 
-const VERSAO      = '1.3.0';
+const VERSAO      = '1.4.0';
 const SHEET_ID    = '1HjC9UZL-PX5uQK4j2Lje8hXcptrJ7lvHWutqocjaXo0';
-const ADMIN_TOKEN = 'TROQUE_ESTA_SENHA'; // ← MUDE ANTES DE IMPLANTAR
+const ADMIN_TOKEN = 'TROQUE_ESTA_SENHA'; // ← usado só se não houver senha salva na planilha
 const SITE_URL    = 'https://wellcontas5-cmyk.github.io/site-servicos';
 
 const HEADERS = {
@@ -18,11 +18,13 @@ const HEADERS = {
     'inicio_servico','fim_servico','duracao_minutos',
     'valor_estimado','valor_final','avaliacao_nota','avaliacao_texto',
     'lembrete_enviado','encaixe_notificado',
+    'forma_pagamento','valor_pago','notas_admin','codigo_desconto',
   ],
   avaliacoes:   ['id','agendamento_id','cliente_nome','nota','texto','data'],
   indicacoes:   ['id','codigo','referenciador_whatsapp','indicado_whatsapp','data','convertido'],
   bloqueios:    ['id','data_inicio','data_fim','motivo','criado_em'],
   lista_espera: ['id','nome','email','whatsapp','servico','data_desejada','criado_em','notificado'],
+  descontos:    ['id','agendamento_id','codigo','cliente_nome','cliente_whatsapp','cliente_email','percentual','valido','usado','criado_em'],
   config: [
     'servico','nome_exibicao','descricao',
     'tempo_estimado_min','valor_base','valor_hora_extra',
@@ -57,20 +59,44 @@ function doGet(e) {
       case 'iniciarServico':          return _ok(_adm(p, iniciarServico));
       case 'finalizarServico':        return _ok(_adm(p, finalizarServico));
       case 'cancelarServico':         return _ok(_adm(p, cancelarServico));
+      case 'cancelarComNotificacao':  return _ok(_adm(p, cancelarComNotificacao));
+      case 'registrarPagamento':      return _ok(_adm(p, registrarPagamento));
       case 'toggleServico':           return _ok(_adm(p, toggleServico));
       case 'bloquearDatas':           return _ok(_adm(p, bloquearDatas));
       case 'listarBloqueios':         return _ok(_adm(p, listarBloqueios));
       case 'removerBloqueio':         return _ok(_adm(p, removerBloqueio));
       case 'listarEspera':            return _ok(_adm(p, listarEspera));
       case 'estatisticas':            return _ok(_adm(p, obterEstatisticas));
+      case 'mudarSenha':              return _ok(_adm(p, mudarSenha));
       default:                        return _ok(_ping());
     }
   } catch (err) { return _erro(err.message); }
 }
 
+// Token pode estar na planilha (para troca sem redeploy) ou no fallback constante
+function _verificarToken(token) {
+  if (!token) return false;
+  const { dados } = _encontrarLinha(_aba('config'), 'servico', '_admin_config');
+  if (dados && dados.descricao) return String(dados.descricao) === String(token);
+  return String(token) === String(ADMIN_TOKEN);
+}
+
 function _adm(p, fn) {
-  if (!p.token || p.token !== ADMIN_TOKEN) throw new Error('Acesso negado.');
+  if (!_verificarToken(p.token)) throw new Error('Acesso negado.');
   return fn(p);
+}
+
+// ─── Mudar senha (admin) ─────────────────────────────────────
+function mudarSenha(p) {
+  if (!p.senha_nova || p.senha_nova.trim().length < 6) throw new Error('Senha deve ter pelo menos 6 caracteres.');
+  const aba = _aba('config');
+  const { linha } = _encontrarLinha(aba, 'servico', '_admin_config');
+  if (linha) {
+    _setarCelula(aba, linha, 'descricao', p.senha_nova.trim());
+  } else {
+    aba.appendRow(['_admin_config','Admin Config', p.senha_nova.trim(), 0,0,0,0,0, false,'','','']);
+  }
+  return { mensagem: 'Senha alterada com sucesso.' };
 }
 
 // ─── Disponibilidade mensal (calendário) ─────────────────────
@@ -145,14 +171,12 @@ function agendarServico(p) {
   const ativo = cfg.ativo;
   if (ativo === false || ativo === 'FALSE') throw new Error('Serviço temporariamente indisponível.');
 
-  // Verifica dia da semana
   const diasSemana = String(cfg.dias_semana || 'todos');
   const diaSem     = new Date(p.data_agendada + 'T12:00:00').getDay();
   if (diasSemana === 'seg-sex' && (diaSem === 0 || diaSem === 6)) {
     throw new Error('Este serviço atende apenas de segunda a sexta-feira.');
   }
 
-  // Valor: fotografia por hora ou flat
   let valorEstimado = Number(cfg.valor_base) || 0;
   if (cfg.precificacao === 'horas' && p.duracao_horas) {
     try {
@@ -172,6 +196,7 @@ function agendarServico(p) {
     p.servico, (p.subservico||'').trim(), p.data_agendada, p.hora_agendada, 'agendado',
     (p.observacoes||'').trim(), (p.duracao_horas||''),
     '','','', valorEstimado, '','','', false, false,
+    '','','','',
   ]);
   _garantirUsuario(p.cliente_nome, p.cliente_whatsapp, p.cliente_email||'');
 
@@ -181,6 +206,18 @@ function agendarServico(p) {
     horario_fim_estimado: horarioFim, tempo_estimado_min: tempoEst,
     valor_estimado: valorEstimado,
   };
+}
+
+// ─── Registrar pagamento (admin) ─────────────────────────────
+function registrarPagamento(p) {
+  if (!p.id) throw new Error('id obrigatorio');
+  const aba = _aba('agendamentos');
+  const { linha } = _encontrarLinha(aba, 'id', p.id);
+  if (!linha) throw new Error('Agendamento não encontrado.');
+  if (p.forma_pagamento !== undefined) _setarCelula(aba, linha, 'forma_pagamento', String(p.forma_pagamento).trim());
+  if (p.valor_pago      !== undefined) _setarCelula(aba, linha, 'valor_pago',      Number(p.valor_pago)||0);
+  if (p.notas_admin     !== undefined) _setarCelula(aba, linha, 'notas_admin',     String(p.notas_admin).trim());
+  return { salvo: true };
 }
 
 // ─── Lista de espera (encaixe) ───────────────────────────────
@@ -272,8 +309,8 @@ function finalizarServico(p) {
   valFinal = Math.round(valFinal * 100) / 100;
   _setarCelula(aba, linha, 'fim_servico',     agora.toISOString());
   _setarCelula(aba, linha, 'duracao_minutos', duracao);
-  _setarCelula(aba, linha, 'valor_final',      valFinal);
-  _setarCelula(aba, linha, 'status',           'concluido');
+  _setarCelula(aba, linha, 'valor_final',     valFinal);
+  _setarCelula(aba, linha, 'status',          'concluido');
   _atualizarMedia(dados.servico, duracao);
   return { duracao_minutos: duracao, valor_final: valFinal, cobrou_extra: valFinal > valBase };
 }
@@ -288,13 +325,66 @@ function cancelarServico(p) {
   return { cancelado: true };
 }
 
+function cancelarComNotificacao(p) {
+  if (!p.id) throw new Error('id obrigatorio');
+  const aba = _aba('agendamentos');
+  const { linha, dados } = _encontrarLinha(aba, 'id', p.id);
+  if (!linha) throw new Error('Não encontrado.');
+  if (dados.status === 'concluido') throw new Error('Não pode cancelar serviço concluído.');
+  _setarCelula(aba, linha, 'status', 'cancelado');
+
+  let codigoDesconto = '';
+  const descPct = Number(p.desconto || 0);
+  if (descPct > 0) {
+    codigoDesconto = 'DESC-' + _novoId().replace(/-/g,'').slice(0,8).toUpperCase();
+    _setarCelula(aba, linha, 'codigo_desconto', codigoDesconto);
+    _aba('descontos').appendRow([
+      _novoId(), dados.id, codigoDesconto,
+      dados.cliente_nome, dados.cliente_whatsapp, dados.cliente_email,
+      descPct, true, false, new Date().toISOString(),
+    ]);
+  }
+
+  const email = String(dados.cliente_email || '').trim();
+  if (email && email.includes('@')) {
+    const motivo = (p.motivo || 'Imprevisto surgido no dia').trim();
+    const cfg    = _obterLinhaConfig(dados.servico);
+    const nomeS  = cfg ? cfg.nome_exibicao : dados.servico;
+    let corpo = `Olá, ${dados.cliente_nome}!\n\n`;
+    corpo += `Precisamos cancelar o agendamento de ${nomeS} do dia ${dados.data_agendada} às ${dados.hora_agendada}.\n\n`;
+    corpo += `Motivo: ${motivo}\n\n`;
+    if (codigoDesconto && descPct > 0) {
+      corpo += `Para compensar o transtorno, gerou um cupom de ${descPct}% de desconto na próxima visita:\n`;
+      corpo += `Código: ${codigoDesconto}\n\n`;
+      corpo += `Informe este código ao reagendar. Válido por 60 dias.\n\n`;
+    }
+    corpo += `Para reagendar acesse: ${SITE_URL}/agendar.html?servico=${dados.servico}\n\n`;
+    corpo += `Pedimos desculpas pelo inconveniente.\n\nAtenciosamente,\nWellington Andrade`;
+    try {
+      MailApp.sendEmail({
+        to: email,
+        subject: `Cancelamento: ${nomeS} em ${dados.data_agendada}`,
+        body: corpo,
+      });
+    } catch(_) {}
+  }
+
+  return { cancelado: true, codigo_desconto: codigoDesconto, notificado: !!(email && email.includes('@')) };
+}
+
 function buscarAgendamentos(p) {
   let rows = _todasAsLinhas(_aba('agendamentos'));
-  if (p.status)  rows = rows.filter(r => r.status === p.status);
-  if (p.servico) rows = rows.filter(r => r.servico === p.servico);
-  if (p.data)    rows = rows.filter(r => r.data_agendada === p.data);
+  if (p.status)      rows = rows.filter(r => r.status === p.status);
+  if (p.servico)     rows = rows.filter(r => r.servico === p.servico);
+  if (p.data)        rows = rows.filter(r => r.data_agendada === p.data);
+  if (p.data_inicio) rows = rows.filter(r => r.data_agendada >= p.data_inicio);
+  if (p.data_fim)    rows = rows.filter(r => r.data_agendada <= p.data_fim);
+  if (p.mes && p.ano) {
+    const prefix = `${p.ano}-${String(Number(p.mes)).padStart(2,'0')}`;
+    rows = rows.filter(r => String(r.data_agendada).startsWith(prefix));
+  }
   rows.sort((a,b) => (a.data_agendada+a.hora_agendada).localeCompare(b.data_agendada+b.hora_agendada));
-  return { agendamentos: rows.slice(0, 200) };
+  return { agendamentos: rows.slice(0, 500) };
 }
 
 // ─── Confirmação de presença (HTML) ──────────────────────────
@@ -349,7 +439,6 @@ function _enviarLembretes() {
     const dtAg  = new Date(`${r.data_agendada}T${r.hora_agendada}:00`);
     const diffMs = dtAg - agora;
 
-    // 2h antes: lembrete de confirmação por e-mail
     if (diffMs > 60*60*1000 && diffMs <= 2*60*60*1000
         && r.status === 'agendado'
         && !(r.lembrete_enviado === true || r.lembrete_enviado === 'TRUE')) {
@@ -375,7 +464,6 @@ function _enviarLembretes() {
       }
     }
 
-    // 30 min antes: se não confirmou, notifica lista de espera
     if (diffMs > 0 && diffMs <= 30*60*1000
         && r.status === 'agendado'
         && !(r.encaixe_notificado === true || r.encaixe_notificado === 'TRUE')) {
@@ -415,7 +503,6 @@ function _notificarEspera(data, servico, hora) {
   }
 }
 
-// Cria trigger horário. Execute UMA VEZ manualmente no editor.
 function configurarLembrete() {
   ScriptApp.getProjectTriggers()
     .filter(t => t.getHandlerFunction() === '_enviarLembretes')
@@ -429,8 +516,10 @@ function obterConfig(p) {
   _garantirConfigInicial();
   _migrarConfig();
   const rows    = _todasAsLinhas(_aba('config'));
-  const isAdmin = p && p.token === ADMIN_TOKEN;
-  const servicos = isAdmin ? rows : rows.filter(r => {
+  const isAdmin = p && _verificarToken(p.token);
+  const servicos = rows.filter(r => {
+    if (String(r.servico).startsWith('_')) return false; // ocultar linhas internas
+    if (isAdmin) return true;
     const a = r.ativo;
     return a === true || a === 'TRUE' || a === '' || a === undefined || a === null;
   });
@@ -483,14 +572,15 @@ function _ping() {
 
 // ─── Config inicial + migração ────────────────────────────────
 const _PACOTES_FOTO = JSON.stringify([
-  { horas: 4,  label: '4 horas',       valor: 400 },
-  { horas: 6,  label: '6 horas',       valor: 550 },
-  { horas: 8,  label: '8 horas',       valor: 700 },
+  { horas: 4,  label: '4 horas', valor: 400 },
+  { horas: 6,  label: '6 horas', valor: 550 },
+  { horas: 8,  label: '8 horas', valor: 700 },
 ]);
 
 function _garantirConfigInicial() {
   const aba  = _aba('config');
-  if (_todasAsLinhas(aba).length > 0) return;
+  const rows = _todasAsLinhas(aba).filter(r => !String(r.servico).startsWith('_'));
+  if (rows.length > 0) return;
   const servicos = [
     ['manutencao','Manutenção de Computadores','Notebook, desktop, formatação, vírus',120,150,50,0,0,true,'seg-sex','flat',''],
     ['fotografia', 'Fotografia',               'Eventos, retratos, produto',          240,400,  0,0,0,true,'todos', 'horas',_PACOTES_FOTO],
@@ -501,7 +591,7 @@ function _garantirConfigInicial() {
 
 function _migrarConfig() {
   const aba  = _aba('config');
-  const rows = _todasAsLinhas(aba);
+  const rows = _todasAsLinhas(aba).filter(r => !String(r.servico).startsWith('_'));
   if (!rows.length) return;
   const defaults = {
     manutencao: { dias_semana:'seg-sex', precificacao:'flat',  precos_json:'' },
@@ -509,7 +599,7 @@ function _migrarConfig() {
     motorista:   { dias_semana:'todos',   precificacao:'flat',  precos_json:'' },
   };
   for (const r of rows) {
-    if (r.dias_semana) continue; // já migrado
+    if (r.dias_semana) continue;
     const def  = defaults[r.servico] || {};
     const { linha } = _encontrarLinha(aba, 'servico', r.servico);
     if (!linha) continue;
