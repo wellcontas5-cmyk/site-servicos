@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Agende seu serviço com Wellington Andrade — rápido e sem complicação.">
+  <title>Agendar — Wellington Andrade</title>
+  <link rel="icon" type="image/svg+xml" href="img/logo.svg">
+  <link rel="stylesheet" href="css/estilo.css">
+  <script>
+    (function() {
+      const salvo = localStorage.getItem('ws_tema');
+      const sistemaDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-tema', salvo || (sistemaDark ? 'escuro' : 'claro'));
+    })();
+  </script>
+  <style>
+    .form-grupo { margin-bottom: 20px; }
+    .form-grupo label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--cor-texto-suave);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .form-grupo input,
+    .form-grupo select,
+    .form-grupo textarea {
+      width: 100%;
+      padding: 14px 16px;
+      border: 1.5px solid var(--cor-borda);
+      border-radius: var(--raio);
+      font-size: 1rem;
+      font-family: var(--fonte);
+      background: var(--cor-card);
+      color: var(--cor-texto);
+      box-sizing: border-box;
+      transition: border-color 0.2s;
+    }
+    .form-grupo input:focus,
+    .form-grupo select:focus,
+    .form-grupo textarea:focus {
+      outline: none;
+      border-color: var(--cor-primaria);
+    }
+    .form-grupo textarea { resize: vertical; min-height: 90px; }
+
+    /* Slots de horário */
+    .slots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .slot {
+      padding: 10px 16px;
+      border: 1.5px solid var(--cor-borda);
+      border-radius: var(--raio);
+      font-size: 0.95rem;
+      font-weight: 600;
+      background: var(--cor-card);
+      color: var(--cor-texto);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .slot:hover:not(:disabled)  { border-color: var(--cor-primaria); color: var(--cor-primaria); }
+    .slot.selecionado           { background: var(--cor-primaria); color: #fff; border-color: var(--cor-primaria); }
+    .slot:disabled              { opacity: 0.35; cursor: not-allowed; }
+    .slot-carregando            { color: var(--cor-texto-suave); font-size: 0.9rem; padding: 10px 0; }
+
+    /* Card de serviço selecionado */
+    .card-servico-selecionado {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      border-radius: var(--raio);
+      background: var(--cor-primaria);
+      color: #fff;
+      margin-bottom: 24px;
+    }
+    .card-servico-selecionado__icone { font-size: 2rem; flex-shrink: 0; }
+    .card-servico-selecionado__nome  { font-weight: 700; font-size: 1.1rem; }
+    .card-servico-selecionado__desc  { font-size: 0.85rem; opacity: 0.85; margin-top: 2px; }
+    .card-servico-selecionado__valor { font-size: 0.85rem; opacity: 0.85; margin-top: 4px; }
+
+    /* Estado de sucesso */
+    .confirmacao {
+      display: none;
+      text-align: center;
+      padding: 32px 16px;
+    }
+    .confirmacao__emoji { font-size: 3.5rem; margin-bottom: 12px; }
+    .confirmacao__titulo { font-size: 1.4rem; font-weight: 700; margin-bottom: 8px; }
+    .confirmacao__desc { color: var(--cor-texto-suave); line-height: 1.6; margin-bottom: 24px; }
+
+    /* Info inline */
+    .info-tempo {
+      font-size: 0.85rem;
+      color: var(--cor-texto-suave);
+      margin-top: 6px;
+      padding: 10px 12px;
+      background: var(--cor-fundo);
+      border-radius: 8px;
+      border-left: 3px solid var(--cor-primaria);
+    }
+
+    /* Erro inline */
+    .erro-inline {
+      display: none;
+      color: var(--cor-erro);
+      font-size: 0.85rem;
+      margin-top: 6px;
+      padding: 10px 12px;
+      background: rgba(192,57,43,0.08);
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <header style="background: var(--cor-primaria); padding: 16px; display: flex; align-items: center; gap: 12px;">
+    <a href="index.html" style="color: rgba(255,255,255,0.8); text-decoration: none; font-size: 1.5rem; line-height: 1;">‹</a>
+    <div>
+      <div style="color: rgba(255,255,255,0.7); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em;">Wellington Andrade</div>
+      <div style="color: #fff; font-weight: 700; font-size: 1.05rem;">Agendar serviço</div>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 24px 16px 80px;">
+
+    <!-- Serviço selecionado -->
+    <div class="card-servico-selecionado" id="card-servico">
+      <div class="card-servico-selecionado__icone" id="servico-icone">🖥️</div>
+      <div>
+        <div class="card-servico-selecionado__nome"  id="servico-nome">Carregando...</div>
+        <div class="card-servico-selecionado__desc"  id="servico-desc"></div>
+        <div class="card-servico-selecionado__valor" id="servico-valor"></div>
+      </div>
+    </div>
+
+    <!-- Formulário -->
+    <form id="form-agendamento" novalidate>
+
+      <div class="form-grupo">
+        <label for="campo-nome">Seu nome</label>
+        <input type="text" id="campo-nome" name="nome" placeholder="Como prefere ser chamado" autocomplete="given-name" required>
+      </div>
+
+      <div class="form-grupo">
+        <label for="campo-whatsapp">WhatsApp</label>
+        <input type="tel" id="campo-whatsapp" name="whatsapp" placeholder="(12) 99999-9999" autocomplete="tel" required inputmode="numeric">
+      </div>
+
+      <div class="form-grupo">
+        <label for="campo-email">E-mail <span style="font-weight: 400; text-transform: none;">(opcional)</span></label>
+        <input type="email" id="campo-email" name="email" placeholder="para receber confirmação" autocomplete="email" inputmode="email">
+      </div>
+
+      <div class="form-grupo">
+        <label for="campo-data">Data desejada</label>
+        <input type="date" id="campo-data" name="data" required>
+      </div>
+
+      <div class="form-grupo">
+        <label>Horário</label>
+        <div class="slots" id="slots-horario">
+          <span class="slot-carregando">Selecione uma data primeiro</span>
+        </div>
+        <input type="hidden" id="campo-hora" name="hora">
+        <div class="info-tempo" id="info-tempo" style="display:none;"></div>
+      </div>
+
+      <div class="form-grupo">
+        <label for="campo-obs">Observações <span style="font-weight: 400; text-transform: none;">(opcional)</span></label>
+        <textarea id="campo-obs" name="obs" placeholder="Descreva o problema ou detalhes do serviço..."></textarea>
+      </div>
+
+      <div class="erro-inline" id="erro-form"></div>
+
+      <button type="submit" id="btn-agendar" class="btn btn--primario" style="width: 100%; font-size: 1.05rem; padding: 16px;">
+        Confirmar agendamento
+      </button>
+
+    </form>
+
+    <!-- Tela de confirmação -->
+    <div class="confirmacao" id="tela-confirmacao">
+      <div class="confirmacao__emoji">🎉</div>
+      <div class="confirmacao__titulo">Agendamento confirmado!</div>
+      <div class="confirmacao__desc" id="conf-desc"></div>
+      <a id="conf-whatsapp" href="#" class="btn btn--primario" style="display:inline-flex; gap:8px; text-decoration:none; margin-bottom: 12px;">
+        💬 Avisar pelo WhatsApp
+      </a>
+      <br>
+      <a href="index.html" class="btn btn--secundario" style="display:inline-flex; text-decoration:none;">
+        ← Voltar ao início
+      </a>
+    </div>
+
+  </main>
+
+  <script src="js/config.js"></script>
+  <script>
+    // ─── Info de cada serviço (espelho do config.gs — atualizado ao obterConfig) ───
+    const SERVICOS_INFO = {
+      manutencao: { icone: '🖥️', nome: 'Manutenção de Computadores', desc: 'Notebook, desktop, formatação, vírus — domicílio' },
+      fotografia:  { icone: '📷', nome: 'Fotografia',                 desc: 'Eventos, retratos, produto — entrega digital' },
+      motorista:   { icone: '🚗', nome: 'Motorista Particular',       desc: 'Viagens, traslados, eventos — conforto e pontualidade' },
+    };
+
+    // ─── Lê ?servico= da URL ──────────────────────────────────────────────────
+    const params  = new URLSearchParams(location.search);
+    const servico = params.get('servico') || 'manutencao';
+    const info    = SERVICOS_INFO[servico] || SERVICOS_INFO.manutencao;
+
+    document.getElementById('servico-icone').textContent = info.icone;
+    document.getElementById('servico-nome').textContent  = info.nome;
+    document.getElementById('servico-desc').textContent  = info.desc;
+
+    // Carrega valor do backend
+    chamarGAS({ acao: 'obterConfig' }).then(resp => {
+      const cfg = (resp.servicos || []).find(s => s.servico === servico);
+      if (!cfg) return;
+      const tempoBase = Number(cfg.media_minutos) > 0 ? Number(cfg.media_minutos) : Number(cfg.tempo_estimado_min);
+      document.getElementById('servico-valor').textContent =
+        `R$ ${Number(cfg.valor_base).toFixed(2)} — até ${tempoBase} min` +
+        (cfg.valor_hora_extra > 0 ? ` (extra: R$ ${Number(cfg.valor_hora_extra).toFixed(2)}/h)` : '');
+    }).catch(() => {});
+
+    // ─── Data mínima = amanhã ─────────────────────────────────────────────────
+    const campoData = document.getElementById('campo-data');
+    const amanha = new Date();
+    amanha.setDate(amanha.getDate() + 1);
+    campoData.min = amanha.toISOString().split('T')[0];
+    campoData.addEventListener('change', carregarSlots);
+
+    // ─── Slots de horário ─────────────────────────────────────────────────────
+    let horaSelecionada = '';
+
+    async function carregarSlots() {
+      const data = campoData.value;
+      if (!data) return;
+      const container = document.getElementById('slots-horario');
+      container.innerHTML = '<span class="slot-carregando">Carregando horários...</span>';
+      document.getElementById('info-tempo').style.display = 'none';
+      horaSelecionada = '';
+      document.getElementById('campo-hora').value = '';
+
+      try {
+        const resp = await chamarGAS({ acao: 'buscarHorarios', data });
+        container.innerHTML = '';
+        for (const slot of resp.slots || []) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'slot';
+          btn.textContent = slot.hora;
+          if (!slot.disponivel) btn.disabled = true;
+          btn.addEventListener('click', () => selecionarSlot(slot.hora, btn));
+          container.appendChild(btn);
+        }
+      } catch (_) {
+        container.innerHTML = '<span class="slot-carregando" style="color:var(--cor-erro)">Erro ao carregar horários. Tente novamente.</span>';
+      }
+    }
+
+    function selecionarSlot(hora, btn) {
+      document.querySelectorAll('.slot').forEach(b => b.classList.remove('selecionado'));
+      btn.classList.add('selecionado');
+      horaSelecionada = hora;
+      document.getElementById('campo-hora').value = hora;
+      document.getElementById('info-tempo').style.display = 'block';
+      document.getElementById('info-tempo').textContent =
+        '📅 Horário selecionado: ' + hora + '. O serviço pode durar de 1h a 3h dependendo do problema encontrado.';
+    }
+
+    // ─── Envio do formulário ──────────────────────────────────────────────────
+    document.getElementById('form-agendamento').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn  = document.getElementById('btn-agendar');
+      const erro = document.getElementById('erro-form');
+      erro.style.display = 'none';
+
+      const nome     = document.getElementById('campo-nome').value.trim();
+      const whatsapp = document.getElementById('campo-whatsapp').value.trim();
+      const email    = document.getElementById('campo-email').value.trim();
+      const data     = document.getElementById('campo-data').value;
+      const hora     = document.getElementById('campo-hora').value;
+      const obs      = document.getElementById('campo-obs').value.trim();
+
+      if (!nome)     return _mostrarErro('Informe seu nome.');
+      if (!whatsapp) return _mostrarErro('Informe seu WhatsApp.');
+      if (!data)     return _mostrarErro('Selecione uma data.');
+      if (!hora)     return _mostrarErro('Selecione um horário.');
+
+      btn.disabled = true;
+      btn.textContent = 'Aguarde...';
+
+      try {
+        const resp = await chamarGAS({
+          acao:              'agendar',
+          cliente_nome:      nome,
+          cliente_whatsapp:  whatsapp,
+          cliente_email:     email,
+          servico,
+          data_agendada:     data,
+          hora_agendada:     hora,
+          observacoes:       obs,
+        });
+
+        if (!resp.ok) throw new Error(resp.erro || 'Erro ao agendar.');
+
+        // Monta data legível
+        const dataObj   = new Date(data + 'T12:00:00');
+        const dataLeg   = dataObj.toLocaleDateString('pt-BR', { weekday:'long', day:'numeric', month:'long' });
+        const descricao = `${info.nome} em ${dataLeg} às ${hora}. Te esperamos!`;
+
+        document.getElementById('conf-desc').textContent = descricao;
+
+        // Link WhatsApp para Wellington confirmar
+        const msgWpp = encodeURIComponent(
+          `Olá Wellington! Acabei de agendar pelo site:\n\n` +
+          `📋 Serviço: ${info.nome}\n` +
+          `📅 Data: ${dataLeg} às ${hora}\n` +
+          `👤 Nome: ${nome}\n` +
+          (obs ? `📝 Obs: ${obs}\n` : '') +
+          `\nAguardando confirmação! 😊`
+        );
+        document.getElementById('conf-whatsapp').href = `https://wa.me/${CONFIG.WHATSAPP}?text=${msgWpp}`;
+
+        document.getElementById('form-agendamento').style.display   = 'none';
+        document.getElementById('card-servico').style.display        = 'none';
+        document.getElementById('tela-confirmacao').style.display    = 'block';
+
+      } catch (err) {
+        _mostrarErro(err.message || 'Não foi possível agendar. Tente novamente ou entre em contato pelo WhatsApp.');
+        btn.disabled = false;
+        btn.textContent = 'Confirmar agendamento';
+      }
+    });
+
+    function _mostrarErro(msg) {
+      const el = document.getElementById('erro-form');
+      el.textContent = '⚠️ ' + msg;
+      el.style.display = 'block';
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  </script>
+
+</body>
+</html>
